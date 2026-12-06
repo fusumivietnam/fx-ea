@@ -9,3 +9,6 @@
 - Add centralized governance, public community source register and draft observation-only EA.
 - Add latest-only multi-symbol synchronization barrier, gap and timer diagnostics (#11).
 - Add Python reference fixtures and CI configuration; MT5 runtime evidence pending.
+
+- Add opt-in terminal-local observation checkpoints, trade intent validation and preliminary broker-aware sizing; order submission remains disabled (#1 #5).
+- CI run 47672828367 failed before tests at missing merge ref; checkout now targets explicit head SHA, retest pending.
