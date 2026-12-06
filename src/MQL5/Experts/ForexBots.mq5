@@ -2,11 +2,14 @@
 #property version "0.10"
 #property description "FX-EA V0.1 observation-only prototype"
 #include <Core/MarketData.mqh>
+#include <Core/BarSync.mqh>
 #include <Risk/RiskGate.mqh>
 input string InpSymbols="";
 input ENUM_TIMEFRAMES InpTimeframe=PERIOD_H1;
 string g_symbols[];
 datetime g_seen[];
+datetime g_aligned=0;
+ulong g_slow_cycles=0;
 int OnInit()
 {
    if(!FxEnvironmentAllowed()) return INIT_FAILED;
@@ -30,13 +33,36 @@ void OnDeinit(const int reason){ EventKillTimer(); }
 void OnTimer()
 {
    if(!FxEnvironmentAllowed()) return;
-   for(int i=0;i<ArraySize(g_symbols);i++)
+   ulong started=GetTickCount64();
+   int n=ArraySize(g_symbols);
+   datetime bars[];
+   bool valid[];
+   if(ArrayResize(bars,n)!=n || ArrayResize(valid,n)!=n) return;
+   for(int i=0;i<n;i++)
    {
       FxSnapshot snapshot;
-      if(!FxReadClosedBar(g_symbols[i],InpTimeframe,snapshot)) continue;
+      valid[i]=FxReadClosedBar(g_symbols[i],InpTimeframe,snapshot);
+      bars[i]=0;
+      if(!valid[i]) continue;
+      bars[i]=snapshot.bar_time;
       if(snapshot.bar_time<=g_seen[i]) continue;
+      if(g_seen[i]>0 && snapshot.bar_time-g_seen[i]>PeriodSeconds(InpTimeframe))
+         PrintFormat("FXGAP symbol=%s previous=%s latest=%s (session gap or missed observation)",
+            snapshot.symbol,TimeToString(g_seen[i]),TimeToString(snapshot.bar_time));
       g_seen[i]=snapshot.bar_time;
       PrintFormat("FXOBS symbol=%s bar=%s spread_points=%.2f",
          snapshot.symbol,TimeToString(snapshot.bar_time,TIME_DATE|TIME_MINUTES),snapshot.spread_points);
+   }
+   datetime aligned=FxAlignedBar(bars,valid);
+   if(aligned>g_aligned)
+   {
+      g_aligned=aligned;
+      PrintFormat("FXSYNC bar=%s symbols=%d",TimeToString(aligned),n);
+   }
+   ulong elapsed=GetTickCount64()-started;
+   if(elapsed>=2000)
+   {
+      g_slow_cycles++;
+      PrintFormat("FXSLOW elapsed_ms=%I64u count=%I64u",elapsed,g_slow_cycles);
    }
 }
