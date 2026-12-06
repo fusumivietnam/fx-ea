@@ -7,3 +7,5 @@
 - Provide reproducible tests, compiler logs and limitations. Never claim tests ran if they did not.
 - Human approval required for live trading, risk changes and publication of proprietary material. Default to demo; do not enable live execution.
 - Record assumptions, decisions, version and test evidence in the issue and changelog. No performance guarantees.
+
+- Use the [MQL5 community register](knowledge/MQL5_COMMUNITY.md) for external research; check source permissions before copying code, preserve attribution and validate independently. Public does not mean licensed for redistribution.
