@@ -12,6 +12,8 @@ At each work session, reconcile open issues/PRs, report changes with links, pend
 
 ## Current decision register
 - D-001: MT5/MQL5 execution, Python offline research; MT4 legacy reference.
-- D-002: Public-safe content only; restricted strategy implementation blocked pending owner privacy decision (#9).
+- D-002: Public-safe content only; restricted strategy implementation stays outside public repository (#9).
 - D-003: V0.1 first increment is observation-only; no order submission until risk and reconciliation contracts are validated.
 - D-004: Default closed-bar H1 observation; broker symbols supplied explicitly, no account-specific presets published.
+
+- D-005 (2026-12-06): Owner elects to keep GitHub Public and leverage MQL5 Community. Public-safe generic research and original code may proceed; third-party reuse requires verified permission, attribution and review. Restricted material stays private. See [community register](../knowledge/MQL5_COMMUNITY.md).
