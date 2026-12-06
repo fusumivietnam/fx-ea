@@ -3,11 +3,16 @@
 #property description "FX-EA V0.1 observation-only prototype"
 #include <Core/MarketData.mqh>
 #include <Core/BarSync.mqh>
+#include <Core/StateManager.mqh>
+#include <Risk/PositionSizing.mqh>
 #include <Risk/RiskGate.mqh>
 input string InpSymbols="";
+input string InpStateScope=""; // unique local scope; blank disables persistence
 input ENUM_TIMEFRAMES InpTimeframe=PERIOD_H1;
 string g_symbols[];
 datetime g_seen[];
+string g_keys[];
+bool g_state_fault=false;
 datetime g_aligned=0;
 ulong g_slow_cycles=0;
 int OnInit()
@@ -17,13 +22,18 @@ int OnInit()
    if(StringLen(raw)==0) raw=_Symbol;
    int n=StringSplit(raw,',',g_symbols);
    if(n<1 || n>32) return INIT_PARAMETERS_INCORRECT;
-   if(ArrayResize(g_seen,n)!=n) return INIT_FAILED;
+   if(ArrayResize(g_seen,n)!=n || ArrayResize(g_keys,n)!=n) return INIT_FAILED;
    ArrayInitialize(g_seen,0);
    for(int i=0;i<n;i++)
    {
       StringTrimLeft(g_symbols[i]); StringTrimRight(g_symbols[i]);
       if(StringLen(g_symbols[i])==0 || !SymbolSelect(g_symbols[i],true)) return INIT_FAILED;
       for(int j=0;j<i;j++) if(g_symbols[j]==g_symbols[i]) return INIT_PARAMETERS_INCORRECT;
+      if(StringLen(InpStateScope)>0 && !MQLInfoInteger(MQL_TESTER))
+      {
+         g_keys[i]=FxStateKey(InpStateScope,g_symbols[i],InpTimeframe);
+         if(!FxLoadCheckpoint(g_keys[i],g_seen[i])) return INIT_FAILED;
+      }
    }
    if(!EventSetTimer(2)) return INIT_FAILED;
    Print("FX-EA observation only; orders disabled");
@@ -32,7 +42,7 @@ int OnInit()
 void OnDeinit(const int reason){ EventKillTimer(); }
 void OnTimer()
 {
-   if(!FxEnvironmentAllowed()) return;
+   if(!FxEnvironmentAllowed() || g_state_fault) return;
    ulong started=GetTickCount64();
    int n=ArraySize(g_symbols);
    datetime bars[];
@@ -49,6 +59,12 @@ void OnTimer()
       if(g_seen[i]>0 && snapshot.bar_time-g_seen[i]>PeriodSeconds(InpTimeframe))
          PrintFormat("FXGAP symbol=%s previous=%s latest=%s (session gap or missed observation)",
             snapshot.symbol,TimeToString(g_seen[i]),TimeToString(snapshot.bar_time));
+      if(StringLen(g_keys[i])>0 && !FxSaveCheckpoint(g_keys[i],snapshot.bar_time))
+      {
+         g_state_fault=true;
+         Print("FXSTATE checkpoint failure; observation stopped");
+         return;
+      }
       g_seen[i]=snapshot.bar_time;
       PrintFormat("FXOBS symbol=%s bar=%s spread_points=%.2f",
          snapshot.symbol,TimeToString(snapshot.bar_time,TIME_DATE|TIME_MINUTES),snapshot.spread_points);
