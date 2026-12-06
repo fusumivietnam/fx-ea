@@ -1,0 +1,17 @@
+# Central project control
+GitHub main is the approved public-safe baseline. Issues own work scope, PRs own changes, and evidence owns acceptance. Private configuration and research records remain in restricted storage. Never duplicate authoritative status in chat or spreadsheets.
+
+## Decision rights
+Owner approves risk, disclosure, live release and merge. Contributors propose changes; AI must report actual tool results, blockers and alternatives. Use one scoped branch per work package. No self-approved live release.
+
+## Control cycle
+Read AGENTS and linked issue → check visibility → define acceptance → implement → verify → open PR → owner review → merge → update changelog/status. Keep status: planned / in progress / review / blocked / accepted. A draft PR is not an accepted version. Record decision IDs, rationale, alternatives, owner and evidence links.
+
+## Reporting
+At each work session, reconcile open issues/PRs, report changes with links, pending evidence, next priority and practical recommendations. Weekly review recommended: overdue blockers, risk deviations, reproducibility and scope. Do not claim continuous monitoring without a configured schedule.
+
+## Current decision register
+- D-001: MT5/MQL5 execution, Python offline research; MT4 legacy reference.
+- D-002: Public-safe content only; restricted strategy implementation blocked pending owner privacy decision (#9).
+- D-003: V0.1 first increment is observation-only; no order submission until risk and reconciliation contracts are validated.
+- D-004: Default closed-bar H1 observation; broker symbols supplied explicitly, no account-specific presets published.
