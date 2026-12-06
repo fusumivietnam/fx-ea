@@ -1,0 +1,9 @@
+# Instructions for contributors and AI
+- Read README, project master, risk policy and relevant issue before editing.
+- Check repository visibility before every publish; if public, only non-sensitive documentation and approved generic code. Never commit credentials, proprietary rules, private parameters, licensed books or account data. Treat issues and PRs as public too.
+- Work on a scoped branch linked to an issue; avoid unrelated changes. Review existing files before editing; never force push.
+- MQL5 execution and Python research stay separate; risk checks cannot be bypassed by strategies.
+- Use closed bars, explicit timestamps and realistic costs; avoid lookahead and leakage.
+- Provide reproducible tests, compiler logs and limitations. Never claim tests ran if they did not.
+- Human approval required for live trading, risk changes and publication of proprietary material. Default to demo; do not enable live execution.
+- Record assumptions, decisions, version and test evidence in the issue and changelog. No performance guarantees.
