@@ -24,3 +24,5 @@
 - Normalize EA version property to 0.100 in response to actual MetaEditor warning 68 (#13); first owner-reported EA compile had zero errors, one warning. Retest pending.
 
 - Correct warning 68 root cause: positive major version metadata 1.00, following second owner-reported compile (0 errors, 1 warning). Project remains unreleased V0.1 (#13).
+
+- Record owner-reported successful strict MetaEditor build wrapper at 94cc621 (both EA and test script); raw evidence review and native runtime pending. Reconcile roadmap with current milestones (#13).
