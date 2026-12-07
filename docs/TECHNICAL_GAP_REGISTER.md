@@ -10,7 +10,7 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | BUG-006 | P1 | Broker metadata retrieval and finite checks incomplete | Explicit success and finite checks added; volume grid, costs and broker tests pending |
 | BUG-007 | P1 | Regressed bar admitted to alignment | Excluded before alignment; regression tests pending |
 | BUG-008 | P2 | Per-timer array allocation | Allocate once in OnInit; performance evidence pending |
-| GAP-002 | P0 | No MetaEditor compile evidence | Build wrapper and protocol added (#13); actual Windows compile blocked pending environment |
+| GAP-002 | P0 | Strict compiler gate not met | Two owner-reported EA builds generated code with 0 errors and warning 68; positive major metadata fix pending rerun of both targets (#13) |
 | GAP-003 | P0 | No portfolio risk, drawdown, margin, currency exposure | Open; order route disabled |
 | GAP-005 | P0 | No execution/reconciliation | Open; order route disabled |
 | GAP-006 | P1 | No replay, bounded scan or session-aware gap classification | Open |
@@ -26,3 +26,6 @@ Owner reports Windows MT5 and MetaEditor installed; remote execution not availab
 
 ## First Windows compilation (owner-reported, 2026-12-07)
 Python 3.14.6 on Windows: 29 tests passed. MetaEditor ForexBots: 0 errors, 1 warning (68, version property), code generated, 619 ms, X64 Regular. Strict quality gate stopped before FxCoreTests compilation. Version property normalized to 0.100; recompile required. Exact build revision and compiler version not independently captured for this failed run. GAP-002 and GAP-008 remain open.
+
+## Second Windows compilation (owner-reported)
+Revision d3e20d2: ForexBots 0 errors, 1 warning (68), 582 ms, X64 Regular. 0.100 did not resolve warning. MetaQuotes administrator explicitly states major version must be at least one (https://www.mql5.com/en/forum/393733/page1004, post 10036); official Market publishing article https://www.mql5.com/en/articles/385 uses 1.00. Set compiler metadata to 1.00, retain V0.1 maturity and observation-only behavior. Both strict builds and native runtime still pending.
