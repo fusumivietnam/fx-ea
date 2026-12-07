@@ -20,3 +20,5 @@
 - Add isolated Windows MetaEditor build wrapper and evidence protocol (#13); compilation remains unverified.
 
 - Add offline Decimal central risk evaluator and 19 synthetic acceptance tests (#5); no order authorization. Owner reports MetaEditor installed; local compile evidence pending (#13).
+
+- Normalize EA version property to 0.100 in response to actual MetaEditor warning 68 (#13); first owner-reported EA compile had zero errors, one warning. Retest pending.
