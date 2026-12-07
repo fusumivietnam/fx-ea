@@ -14,3 +14,10 @@ For each change record source, requirement, original design, code path, fixture,
 | SRC-08 | https://www.mql5.com/en/docs/account/accountinfointeger and https://www.mql5.com/en/docs/account/accountinfostring | Local account/server namespace, no identity logging | Account switch and namespace tests |
 | SRC-09 | https://www.mql5.com/en/book/common/files/files_open_close and https://www.mql5.com/en/docs/files/fileopen | Exclusive file handle without sharing flags; one observer per terminal | Second instance, release and restart |
 | SRC-10 | https://www.mql5.com/en/docs/event_handlers/onstart | Native script return code and log evidence | Compile/run FxCoreTests |
+
+## Build infrastructure (#13)
+- https://www.metatrader5.com/en/metaeditor/help/beginning/integration_ide — command-line compile and log; require actual compiler evidence.
+- https://www.metatrader5.com/en/metaeditor/help/development/compile — executable generation and error handling.
+- https://www.mql5.com/en/book/intro/edit_compile_run — MQ5 to EX5 and manual F7 fallback.
+- https://www.mql5.com/en/articles/9266 — community batch compilation lead, no code reused.
+- Independent design: stage committed files, validate exact revision and fresh EX5, hash artifacts; /inc compatibility and PowerShell runtime pending.
