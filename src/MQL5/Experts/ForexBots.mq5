@@ -4,6 +4,7 @@
 #include <Core/MarketData.mqh>
 #include <Core/BarSync.mqh>
 #include <Core/StateManager.mqh>
+#include <Core/InstanceLock.mqh>
 #include <Risk/PositionSizing.mqh>
 #include <Risk/RiskGate.mqh>
 input string InpSymbols="";
@@ -13,6 +14,9 @@ string g_symbols[];
 datetime g_seen[];
 string g_keys[];
 bool g_state_fault=false;
+int g_lock=INVALID_HANDLE;
+long g_account=0;
+string g_server="";
 datetime g_aligned=0;
 ulong g_slow_cycles=0;
 datetime g_bars[];
@@ -20,6 +24,18 @@ bool g_valid[];
 int OnInit()
 {
    if(!FxEnvironmentAllowed()) return INIT_FAILED;
+   if(!MQLInfoInteger(MQL_TESTER))
+   {
+      g_account=AccountInfoInteger(ACCOUNT_LOGIN);
+      g_server=AccountInfoString(ACCOUNT_SERVER);
+      if(g_account<=0 || StringLen(g_server)==0) return INIT_FAILED;
+      g_lock=FxAcquireObservationLock();
+      if(g_lock==INVALID_HANDLE)
+      {
+         Print("FXSTATE exclusive observation lock unavailable");
+         return INIT_FAILED;
+      }
+   }
    string raw=InpSymbols;
    if(StringLen(raw)==0) raw=_Symbol;
    int n=StringSplit(raw,',',g_symbols);
@@ -42,10 +58,21 @@ int OnInit()
    Print("FX-EA observation only; orders disabled");
    return INIT_SUCCEEDED;
 }
-void OnDeinit(const int reason){ EventKillTimer(); }
+void OnDeinit(const int reason)
+{
+   EventKillTimer();
+   FxReleaseObservationLock(g_lock);
+}
 void OnTimer()
 {
    if(!FxEnvironmentAllowed() || g_state_fault) return;
+   if(!MQLInfoInteger(MQL_TESTER) &&
+      (AccountInfoInteger(ACCOUNT_LOGIN)!=g_account || AccountInfoString(ACCOUNT_SERVER)!=g_server))
+   {
+      g_state_fault=true;
+      Print("FXSTATE account context changed; observation stopped");
+      return;
+   }
    ulong started=GetTickCount64();
    int n=ArraySize(g_symbols);
    for(int i=0;i<n;i++)
