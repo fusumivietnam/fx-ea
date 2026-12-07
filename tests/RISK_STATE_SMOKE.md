@@ -6,3 +6,6 @@ Refs #1 #5 #11. No execution route is permitted.
 - Sizing: compare account-currency loss to supplied synthetic budget across broker symbols and volume steps. Reject below-minimum, invalid contract metadata and failed profit calculation. Commission, spread changes, slippage and aggregate exposure are not covered by this estimate.
 - Test that RiskGate still returns false even for a valid intent. No OrderSend path. Compile and runtime evidence required.
 - Future: durable transaction reconciliation, portfolio risk, approved limits, margin, locks and idempotent execution.
+
+## Namespace and lock increment
+New FX2 keys deliberately do not migrate old FXOBS1 checkpoints. Validate length <=63, ASCII, unique account/server/scope/symbol/timeframe. Overlength or unsupported characters reject initialization; no truncation. One observer per demo terminal using exclusive file handle; verify a second chart cannot start, failed initialization releases handle, and restart reacquires it. Verify account change stops observation, tester bypasses terminal lock, separate terminal directories are independent. Run Scripts/FxCoreTests.mq5 and capture FXTEST SUMMARY and return code. Native tests not yet executed.
