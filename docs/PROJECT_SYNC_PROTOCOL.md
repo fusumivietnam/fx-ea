@@ -21,3 +21,5 @@ At ab0bcd0, read-only, no-op dry run, stale expected value, Approval and Done tr
 Owner Windows regression at b745ec2: duplicate rejected with correct reason, distinct rows planned 1 change, single row planned 0, empty rejected; REGRESSION PASS 4/4; no writes. BUG-010 observed reproduction resolved; broader schema, Apply/readback and workflow trigger verification remain pending. Python CI #43 run 47877458617 completed success at that revision (not a PowerShell test).
 
 Owner confirms Apply no-op result PLANNED CHANGES: 0 / SYNC COMPLETE: 0/0 after b745ec2 regression. Actual nonzero writes and auto-add integration pending. Use scoped GAP-008 issue for next legitimate dashboard integration test. Python CI #44 at ed0a1c7 completed success.
+
+Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, six explicit field changes previewed and applied, SYNC COMPLETE: 6/6 (per-write readback). Auto-add and default Todo observed for this issue. Post-write repeat and owner Approval initialization not yet evidenced; reopen/sub-issue/PR workflow triggers and concurrent failure paths untested. Python CI #46 at 96c6a77 success.
