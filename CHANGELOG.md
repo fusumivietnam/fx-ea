@@ -42,3 +42,5 @@
 - Add local explicit-plan GitHub Projects reconciliation helper and acceptance protocol (#9); dry-run default, acceptance protection, per-write readback; PowerShell and live integration pending.
 
 - Record nine owner-observed project sync checks and multi-row JSON defect; normalize parser and add dry-run regression fixture (#9). Retest pending.
+
+- BUG-010: owner Windows regression 4/4 passed at b745ec2; observed multi-row defect resolved. Write/readback and workflow verification pending (#9).
