@@ -23,3 +23,6 @@ Python 3.13.5: 10/10 existing unit tests passed after recreating the four retrie
 
 ## Risk reference increment (#5) and build readiness (#13)
 Owner reports Windows MT5 and MetaEditor installed; remote execution not available in this chat. Compile and native test evidence still required. Offline central risk reference and synthetic tests added; GAP-003 remains open (no broker integration, persistence, currency exposure or margin gate). No policy limits approved by this increment.
+
+## First Windows compilation (owner-reported, 2026-12-07)
+Python 3.14.6 on Windows: 29 tests passed. MetaEditor ForexBots: 0 errors, 1 warning (68, version property), code generated, 619 ms, X64 Regular. Strict quality gate stopped before FxCoreTests compilation. Version property normalized to 0.100; recompile required. Exact build revision and compiler version not independently captured for this failed run. GAP-002 and GAP-008 remain open.
