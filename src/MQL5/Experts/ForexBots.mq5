@@ -15,6 +15,8 @@ string g_keys[];
 bool g_state_fault=false;
 datetime g_aligned=0;
 ulong g_slow_cycles=0;
+datetime g_bars[];
+bool g_valid[];
 int OnInit()
 {
    if(!FxEnvironmentAllowed()) return INIT_FAILED;
@@ -22,7 +24,8 @@ int OnInit()
    if(StringLen(raw)==0) raw=_Symbol;
    int n=StringSplit(raw,',',g_symbols);
    if(n<1 || n>32) return INIT_PARAMETERS_INCORRECT;
-   if(ArrayResize(g_seen,n)!=n || ArrayResize(g_keys,n)!=n) return INIT_FAILED;
+   if(ArrayResize(g_seen,n)!=n || ArrayResize(g_keys,n)!=n ||
+      ArrayResize(g_bars,n)!=n || ArrayResize(g_valid,n)!=n) return INIT_FAILED;
    ArrayInitialize(g_seen,0);
    for(int i=0;i<n;i++)
    {
@@ -45,16 +48,18 @@ void OnTimer()
    if(!FxEnvironmentAllowed() || g_state_fault) return;
    ulong started=GetTickCount64();
    int n=ArraySize(g_symbols);
-   datetime bars[];
-   bool valid[];
-   if(ArrayResize(bars,n)!=n || ArrayResize(valid,n)!=n) return;
    for(int i=0;i<n;i++)
    {
       FxSnapshot snapshot;
-      valid[i]=FxReadClosedBar(g_symbols[i],InpTimeframe,snapshot);
-      bars[i]=0;
-      if(!valid[i]) continue;
-      bars[i]=snapshot.bar_time;
+      g_valid[i]=FxReadClosedBar(g_symbols[i],InpTimeframe,snapshot);
+      g_bars[i]=0;
+      if(!g_valid[i]) continue;
+      if(snapshot.bar_time<g_seen[i])
+      {
+         g_valid[i]=false;
+         continue;
+      }
+      g_bars[i]=snapshot.bar_time;
       if(snapshot.bar_time<=g_seen[i]) continue;
       if(g_seen[i]>0 && snapshot.bar_time-g_seen[i]>PeriodSeconds(InpTimeframe))
          PrintFormat("FXGAP symbol=%s previous=%s latest=%s (session gap or missed observation)",
@@ -69,7 +74,7 @@ void OnTimer()
       PrintFormat("FXOBS symbol=%s bar=%s spread_points=%.2f",
          snapshot.symbol,TimeToString(snapshot.bar_time,TIME_DATE|TIME_MINUTES),snapshot.spread_points);
    }
-   datetime aligned=FxAlignedBar(bars,valid);
+   datetime aligned=FxAlignedBar(g_bars,g_valid);
    if(aligned>g_aligned)
    {
       g_aligned=aligned;
