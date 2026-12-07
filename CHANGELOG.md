@@ -46,3 +46,5 @@
 - BUG-010: owner Windows regression 4/4 passed at b745ec2; observed multi-row defect resolved. Write/readback and workflow verification pending (#9).
 
 - Record owner-confirmed Apply no-op (zero changes); open #14 for installed EX5 provenance verification and legitimate dashboard auto-add/write integration (#9 #13).
+
+Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, six explicit field changes previewed and applied, SYNC COMPLETE: 6/6 (per-write readback). Auto-add and default Todo observed for this issue. Post-write repeat and owner Approval initialization not yet evidenced; reopen/sub-issue/PR workflow triggers and concurrent failure paths untested. Python CI #46 at 96c6a77 success.
