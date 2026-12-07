@@ -50,11 +50,18 @@ if ($fields.totalCount -ne @($fields.fields).Count) { throw 'Incomplete project 
 $allowed = @{
     'Priority'='priority'; 'Target Version'='target Version'; 'Module'='module'; 'Work Type'='work Type'; 'Evidence'='evidence'; 'Status'='status'
 }
-$plan = @(Get-Content -LiteralPath $PlanPath -Raw | ConvertFrom-Json)
+# Normalize the top-level array across Windows PowerShell and PowerShell 7.
+# Wrap in a JSON object so pipeline enumeration cannot change row shape.
+$rawPlan = Get-Content -LiteralPath $PlanPath -Raw
+if ([string]::IsNullOrWhiteSpace($rawPlan)) { throw 'Empty plan.' }
+$envelope = ConvertFrom-Json -InputObject ('{"rows":' + $rawPlan + '}')
+$plan = @($envelope.rows)
+if ($null -eq $envelope.rows) { throw 'Empty plan.' }
 if ($plan.Count -eq 0) { throw 'Empty plan.' }
 $seen = @{}
 $changes = @()
 foreach ($row in $plan) {
+    if ($row -isnot [pscustomobject]) { throw 'Plan row must be an object.' }
     if ($row.number -isnot [int] -and $row.number -isnot [long]) { throw 'Item number must be integer.' }
     if ($row.number -le 0 -or $row.number -gt 2147483647 -or $row.type -cnotin @('Issue','PullRequest')) { throw 'Invalid item identity.' }
     if (-not $allowed.ContainsKey([string]$row.field)) { throw 'Field not permitted (Approval is owner-only).' }
