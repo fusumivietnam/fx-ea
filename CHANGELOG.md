@@ -60,3 +60,6 @@ Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, s
 - Record fresh native 10/10 and two successive aligned M1 bars from owner screenshot after verified install; post-run hash, input confirmation and restart tests pending (#1 #11 #14).
 
 - Record extended M1, same-bar EA restart deduplication and reconnect recovery evidence; Journal PASS owner-confirmed, raw log not inspected (#1 #11 #12).
+
+## Unreleased — V0.2 offline research (#3)
+- Add immutable confirmed pivots and same-kind HH/LH/EH, HL/LL/EL classification, first markers and prefix tests. Isolated 19/19 PASS; full-suite CI pending. No runtime integration.
