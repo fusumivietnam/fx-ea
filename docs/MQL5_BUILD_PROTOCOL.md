@@ -17,3 +17,5 @@ Do not attach a persistent self-hosted runner with access to a trading terminal 
 
 Owner-supplied manifest reviewed: revision 94cc62189a0bd5f827d2531d7c2005a6907e49897e51d6cc0c1af0ad8045b936, UTC 2026-12-07T15:22:58Z, MetaEditor 5.0.0.6380; ForexBots 0 errors/0 warnings (567 ms), FxCoreTests 0 errors/0 warnings (404 ms); both exit codes 1, both EX5 and log hashes reported. Native tests not_run. Hashes not independently recomputed from binaries. Raw manifest retained privately.
 Build manifest summary should be plain text; serialization correction pending Windows verification.
+
+Installed artifact verifier and synthetic acceptance fixtures: see [EX5 verification](EX5_VERIFICATION.md) (#14). Windows execution pending; hash verification does not establish loaded runtime identity.
