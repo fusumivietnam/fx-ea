@@ -1,5 +1,6 @@
 #property strict
-#property version "0.100"
+// Compiler metadata only; project maturity remains V0.1 observation-only.
+#property version "1.00"
 #property description "FX-EA V0.1 observation-only prototype"
 #include <Core/MarketData.mqh>
 #include <Core/BarSync.mqh>
