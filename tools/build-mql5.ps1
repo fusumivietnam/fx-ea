@@ -43,7 +43,8 @@ foreach ($target in $targets) {
     $lines = Get-Content -LiteralPath $savedLog
     $summary = @($lines | Where-Object { $_ -match '(?i)\b\d+\s+errors?,\s*\d+\s+warnings?\b' })
     if ($summary.Count -eq 0) { throw "Unrecognized compiler summary: $target" }
-    $last = $summary[-1]
+    # Strip filesystem provider metadata attached by Get-Content.
+    $last = $summary[-1].ToString()
     if ($last -notmatch '(?i)\b0\s+errors?,\s*0\s+warnings?\b') { throw "Compiler quality gate failed: $target" }
     if (-not (Test-Path -LiteralPath $binary) -or (Get-Item $binary).Length -le 0) { throw "Missing fresh EX5: $target" }
     $results += [ordered]@{ target=$target; exit_code=$proc.ExitCode; summary=$last; log_sha256=(Get-FileHash $savedLog -Algorithm SHA256).Hash; ex5_sha256=(Get-FileHash $binary -Algorithm SHA256).Hash }
