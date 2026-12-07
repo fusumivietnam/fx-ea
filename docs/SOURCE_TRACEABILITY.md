@@ -26,3 +26,5 @@ For each change record source, requirement, original design, code path, fixture,
 - https://www.mql5.com/en/docs/constants/environment_state/accountinformation — equity and margin amounts in account currency; margin level in percent. Verified 2026-12-07.
 - https://www.mql5.com/en/docs/trading/ordercalcprofit — estimated P/L in account currency; failure and market dependence. Verified 2026-12-07.
 - Independent Python Decimal model in research/python/central_risk.py; synthetic tests in tests/test_central_risk.py. Not a broker adapter or trading permission. Persistence, account snapshot completeness, cash-flow reconciliation and margin/exposure checks remain separate requirements.
+
+- https://www.mql5.com/en/docs/constants/errorswarnings/warningscompile and https://www.mql5.com/en/book/basis/preprocessor/preprocessor_properties — warning 68 and version format; normalize property to 0.100 and verify with installed compiler. No release/version scope change.
