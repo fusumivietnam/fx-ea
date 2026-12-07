@@ -36,3 +36,7 @@ For each change record source, requirement, original design, code path, fixture,
 - https://www.mql5.com/en/docs/series — index zero unfinished; closed input contract and separate confirmation timestamp.
 - https://www.mql5.com/en/book/applications/indicators_use/indicators_copybuffer — future adapter research; no MQL5 changes.
 - Fixture: research/python/tests/test_market_structure.py; prefix invariance and validation. See MARKET_STRUCTURE_RESEARCH.md; execution evidence pending.
+
+## Structure classification (#3)
+- Python Decimal reference: https://docs.python.org/3/library/decimal.html — exact decimal representation and finite validation; classification rules are original design, not MetaQuotes strategy rules.
+- Implementation and fixtures: research/python/market_structure.py and tests/test_market_structure.py. Isolated 19/19 PASS; see MARKET_STRUCTURE_RESEARCH.md for hashes and limitations.
