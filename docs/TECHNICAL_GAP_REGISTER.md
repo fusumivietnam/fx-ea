@@ -10,11 +10,11 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | BUG-006 | P1 | Broker metadata retrieval and finite checks incomplete | Explicit success and finite checks added; volume grid, costs and broker tests pending |
 | BUG-007 | P1 | Regressed bar admitted to alignment | Excluded before alignment; regression tests pending |
 | BUG-008 | P2 | Per-timer array allocation | Allocate once in OnInit; performance evidence pending |
-| GAP-002 | P0 | No MetaEditor compile evidence | Open |
+| GAP-002 | P0 | No MetaEditor compile evidence | Build wrapper and protocol added (#13); actual Windows compile blocked pending environment |
 | GAP-003 | P0 | No portfolio risk, drawdown, margin, currency exposure | Open; order route disabled |
 | GAP-005 | P0 | No execution/reconciliation | Open; order route disabled |
 | GAP-006 | P1 | No replay, bounded scan or session-aware gap classification | Open |
-| GAP-008 | P1 | No MQL5 executable test evidence | Native script FxCoreTests added; compile and execution pending |
+| GAP-008 | P1 | No MQL5 executable test evidence | Native script FxCoreTests added; build protocol #13; compile and execution pending |
 | GAP-010 | P1 | Branch protection not verified | Owner action |
 No gap closed without evidence. Do not call V0.1 accepted.
 
