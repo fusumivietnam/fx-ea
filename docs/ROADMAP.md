@@ -1,6 +1,6 @@
 # Roadmap
 
-Development status: V0.1 draft PR #10; approved main baseline remains V0.0. Status reconciled against owner-reported Windows build and GitHub CI on 2026-12-07.
+Development status: V0.1 draft PR #10; approved main baseline remains V0.0. Status reconciled against owner Windows build, runtime screenshots and CI on 2026-12-08.
 | Version | Scope | Exit gate | Status / issue |
 |---|---|---|---|
 | 0.0 | Foundation | Docs and initial backlog | Baseline on main |
@@ -22,10 +22,10 @@ No dates or performance commitments. Proprietary implementation waits for privat
 | Python reference tests | 29/29, CI run [47852861661](https://github.com/fusumivietnam/fx-ea/actions/runs/47852861661) at 94cc621; Windows Python 3.14.6 also reported 29/29 on prior revision |
 | MetaEditor compile gate | PASS at 27bcf34 — owner manifest output reviewed: both targets 0 errors/0 warnings; MetaEditor 6380; summary strings verified; installed EX5 hash verification 2/2 PASS; fresh runtime screenshot reviewed |
 | Native FxCoreTests | 10/10 PASS in fresh owner screenshot after verified installation; post-run hashes and return code pending |
-| Initial multi-symbol observation | Positive-path PASS: prior H1 and two consecutive M1 aligned bars in fresh owner screenshot |
+| Initial multi-symbol observation | Positive-path PASS: prior H1 and eight consecutive complete M1 aligned bars |
 | Exclusive observation lock | Second-instance rejection and EA reinitialization observed; full terminal restart pending |
-| Checkpoint creation | Two FX2 variables retained; EA reinitialization and next-bar observation observed; same-bar deduplication provisional |
-| Stale quote, restart and broker compatibility | Pending MT5 demo/tester evidence |
+| Checkpoint creation | Same-bar M1 EA reinitialization: valid FXSYNC without duplicate FXOBS; next bars observed |
+| Stale quote, restart and broker compatibility | Disconnect/reconnect supported by Experts and owner Journal confirmation; stale connected quote, clock skew, full process restart confirmation and broker compatibility pending |
 | V0.1 acceptance | Pending quality gate, review and owner approval |
 
-Next: confirm FXSYNC for new bar, repeat same-bar restart with a valid aligned scan, link runtime artifacts to build manifest (#14), then disconnect/reconnect and remaining observation smoke tests (#13, #1, #11, #12). Keep execution disabled. Reference risk work may proceed offline; minimum central risk and reconciliation gates must be validated before any order-capable strategy activation, irrespective of version numbering. Full portfolio controls remain #5. See TECHNICAL_GAP_REGISTER.md and QUALITY_GATE.md. Roadmap tracks milestones; issues track tasks; changelog records changes. Update milestones whenever evidence changes, not by estimated percentages.
+Next: cold-start history test, post-run artifact verification (#14), H1 regression and remaining negative-path tests (#13, #1, #11, #12). Keep execution disabled. Reference risk work may proceed offline; minimum central risk and reconciliation gates must be validated before any order-capable strategy activation, irrespective of version numbering. Full portfolio controls remain #5. See TECHNICAL_GAP_REGISTER.md and QUALITY_GATE.md. Roadmap tracks milestones; issues track tasks; changelog records changes. Update milestones whenever evidence changes, not by estimated percentages.
