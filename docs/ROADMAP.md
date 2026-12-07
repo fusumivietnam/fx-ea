@@ -20,9 +20,9 @@ No dates or performance commitments. Proprietary implementation waits for privat
 |---|---|
 | Windows and Git setup | Owner reported operational |
 | Python reference tests | 29/29, CI run [47852861661](https://github.com/fusumivietnam/fx-ea/actions/runs/47852861661) at 94cc621; Windows Python 3.14.6 also reported 29/29 on prior revision |
-| MetaEditor compile gate | PASS at 27bcf34 — owner manifest output reviewed: both targets 0 errors/0 warnings; MetaEditor 6380; summary strings verified; installed EX5 hash verification 2/2 PASS; fresh runtime pending |
-| Native FxCoreTests | 10/10 PASS — owner screenshot reviewed; exact runtime artifact linkage pending |
-| Initial multi-symbol observation | PASS in owner screenshot: EURUSD/GBPUSD H1 same closed bar and FXSYNC symbols=2 |
+| MetaEditor compile gate | PASS at 27bcf34 — owner manifest output reviewed: both targets 0 errors/0 warnings; MetaEditor 6380; summary strings verified; installed EX5 hash verification 2/2 PASS; fresh runtime screenshot reviewed |
+| Native FxCoreTests | 10/10 PASS in fresh owner screenshot after verified installation; post-run hashes and return code pending |
+| Initial multi-symbol observation | Positive-path PASS: prior H1 and two consecutive M1 aligned bars in fresh owner screenshot |
 | Exclusive observation lock | Second-instance rejection and EA reinitialization observed; full terminal restart pending |
 | Checkpoint creation | Two FX2 variables retained; EA reinitialization and next-bar observation observed; same-bar deduplication provisional |
 | Stale quote, restart and broker compatibility | Pending MT5 demo/tester evidence |
