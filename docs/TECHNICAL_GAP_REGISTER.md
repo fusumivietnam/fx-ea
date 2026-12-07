@@ -6,7 +6,7 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | BUG-002 | P1 | TimeCurrent can freeze without ticks | Live connection/estimated server clock guard added; clock skew tests pending |
 | BUG-003 | P1 | Pre-copy synchronization check can prevent history request | CopyRates before synchronization gate; cold-start test pending |
 | BUG-004 | P1 | Checkpoint account/broker namespace not automatic | Account/server length-prefixed namespace added; runtime isolation and key-length acceptance pending |
-| BUG-005 | P1 | Concurrent writers unsupported, checkpoint before log may lose event on crash | Exclusive terminal-local file lock added; multi-instance/restart runtime evidence pending; durable event ledger remains open |
+| BUG-005 | P1 | Concurrent writers unsupported, checkpoint before log may lose event on crash | Second-instance lock rejection observed in owner screenshot; release/reacquire, restart and durable event ledger remain open |
 | BUG-006 | P1 | Broker metadata retrieval and finite checks incomplete | Explicit success and finite checks added; volume grid, costs and broker tests pending |
 | BUG-007 | P1 | Regressed bar admitted to alignment | Excluded before alignment; regression tests pending |
 | BUG-008 | P2 | Per-timer array allocation | Allocate once in OnInit; performance evidence pending |
@@ -39,3 +39,6 @@ Owner-supplied manifest reviewed: revision 94cc62189a0bd5f827d2531d7c2005a6907e4
 
 ## Native runtime evidence
 Owner-supplied MT5 Experts screenshot reviewed, terminal-displayed 2026-12-07 22:42:14.705, FxCoreTests (EURUSD,M5): all ten named checks PASS; FXTEST SUMMARY checks=10 failures=0. Runtime output observed, exact installed EX5 hash, revision and script return code not supplied; build manifest for this run not yet linked. No trade permission inferred beyond tested FxMaySubmitOrders false.
+
+## Initial observation integration evidence
+Owner MT5 Experts screenshot reviewed (terminal-displayed 2026-12-07 22:47–22:50): M5 single-symbol FXOBS/FXSYNC, H1 EURUSD and GBPUSD FXOBS for bar 2026-12-07 16:00, both spreads 4 points, FXSYNC symbols=2 at 22:49:46.129. Automated trading disabled message at 22:49:43.547; second GBPUSD H1 instance reports exclusive observation lock unavailable at 22:50:11.075, consistent with intended single-writer behavior. Initial positive-path synchronization and lock rejection observed; no extended deduplication, stale/disconnect, restart, checkpoint, account-switch or lock recovery evidence yet. Exact installed binary hash/revision and account mode not shown in screenshot. Chart log time and bar server time not assumed same timezone.
