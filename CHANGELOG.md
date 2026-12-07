@@ -28,3 +28,5 @@
 - Record owner-reported successful strict MetaEditor build wrapper at 94cc621 (both EA and test script); raw evidence review and native runtime pending. Reconcile roadmap with current milestones (#13).
 
 - Review supplied Windows build manifest: both MQL5 targets zero errors and warnings at 94cc621; native tests pending. Fix summary serialization to avoid incidental PowerShell metadata (#13).
+
+- Record first native FxCoreTests runtime: 10/10 PASS, owner screenshot reviewed; exact artifact linkage pending (#13). Next: multi-symbol observation smoke.
