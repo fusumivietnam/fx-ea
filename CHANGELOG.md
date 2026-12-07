@@ -54,3 +54,5 @@ Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, s
 - Record owner Windows synthetic artifact verification tests 9/9 PASS at e807bbc (#14); real build/install/runtime evidence pending.
 
 - Record strict Windows build 2/2 at 27bcf34 and BUG-009 summary serialization verification; actual installed hash and native runtime pending (#13 #14).
+
+- Record owner installed EX5 verification 2/2 PASS at 27bcf34; fresh native runtime pending (#14).
