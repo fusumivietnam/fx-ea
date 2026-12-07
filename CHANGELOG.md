@@ -14,3 +14,5 @@
 - CI run 47672828367 failed before tests at missing merge ref; checkout now targets explicit head SHA, retest pending.
 
 - Quality stabilization (#12): connection and quote clock guards, history request before sync check, reject regressed bars, reuse scan arrays, validate broker metadata and adjust CI checkout with exact revision verification. Runtime evidence pending.
+
+- Add account/server checkpoint namespace, terminal-local exclusive observation lock, account-context guard and native MQL5 test script. Add project instructions mirror; native runtime evidence pending.
