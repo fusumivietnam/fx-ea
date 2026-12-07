@@ -43,3 +43,25 @@ def confirmed_pivots(bars: Iterable[Bar], left: int, right: int) -> tuple[Pivot,
         if all(center.low<b.low for b in neighbors):
             result.append(Pivot("LOW",center.time,confirmation,center.low))
     return tuple(result)
+
+
+@dataclass(frozen=True)
+class ClassifiedPivot:
+    pivot: Pivot
+    label: str
+
+def classify_structure(bars: Iterable[Bar], left: int, right: int) -> tuple[ClassifiedPivot, ...]:
+    """Compare confirmed pivots with the previous pivot of the same kind."""
+    previous: dict[str, Decimal] = {}
+    result = []
+    for pivot in confirmed_pivots(bars, left, right):
+        prior = previous.get(pivot.kind)
+        if prior is None:
+            label = "FIRST_HIGH" if pivot.kind == "HIGH" else "FIRST_LOW"
+        elif pivot.kind == "HIGH":
+            label = "HH" if pivot.price > prior else "LH" if pivot.price < prior else "EH"
+        else:
+            label = "HL" if pivot.price > prior else "LL" if pivot.price < prior else "EL"
+        result.append(ClassifiedPivot(pivot, label))
+        previous[pivot.kind] = pivot.price
+    return tuple(result)
