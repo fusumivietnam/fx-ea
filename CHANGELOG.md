@@ -48,3 +48,5 @@
 - Record owner-confirmed Apply no-op (zero changes); open #14 for installed EX5 provenance verification and legitimate dashboard auto-add/write integration (#9 #13).
 
 Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, six explicit field changes previewed and applied, SYNC COMPLETE: 6/6 (per-write readback). Auto-add and default Todo observed for this issue. Post-write repeat and owner Approval initialization not yet evidenced; reopen/sub-issue/PR workflow triggers and concurrent failure paths untested. Python CI #46 at 96c6a77 success.
+
+- Add read-only installed/staged EX5 verification and nine synthetic fixture cases (#14); Windows tests pending. Record owner-confirmed post-write no-op and approval initialization (#9).
