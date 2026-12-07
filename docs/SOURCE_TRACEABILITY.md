@@ -30,3 +30,9 @@ For each change record source, requirement, original design, code path, fixture,
 - https://www.mql5.com/en/docs/constants/errorswarnings/warningscompile and https://www.mql5.com/en/book/basis/preprocessor/preprocessor_properties — warning 68 and version format; normalize property to 0.100 and verify with installed compiler. No release/version scope change.
 
 - Warning 68 follow-up (#13): https://www.mql5.com/en/forum/393733/page1004 (MetaQuotes administrator post 10036: major >=1); https://www.mql5.com/en/articles/385 (1.00 example). Prior 0.100 fix failed on owner compiler. Use 1.00 metadata only; verify actual compile.
+
+## Confirmed pivot research (#3)
+- https://www.mql5.com/en/code/30 — central extreme with two neighbors each side; original generic strict L/R implementation, no copied code.
+- https://www.mql5.com/en/docs/series — index zero unfinished; closed input contract and separate confirmation timestamp.
+- https://www.mql5.com/en/book/applications/indicators_use/indicators_copybuffer — future adapter research; no MQL5 changes.
+- Fixture: research/python/tests/test_market_structure.py; prefix invariance and validation. See MARKET_STRUCTURE_RESEARCH.md; execution evidence pending.
