@@ -1,6 +1,6 @@
 import unittest
 from decimal import Decimal as D
-from market_structure import Bar, confirmed_pivots
+from market_structure import Bar, confirmed_pivots, classify_structure
 
 def bars(highs, lows=None):
     lows = lows if lows is not None else [1]*len(highs)
@@ -45,3 +45,34 @@ class PivotTests(unittest.TestCase):
     def test_price_type(self):
         with self.assertRaises(ValueError):
             confirmed_pivots([Bar(1,1,D(2),D(1),D(1))],1,1)
+
+class ClassificationTests(unittest.TestCase):
+    def test_all_labels(self):
+        data=bars([3,5,3,6,3,6,3,4,3],[2,1,2,1,2,0.5,2,0.75,2])
+        # Exact decimal fixtures: binary fractions here are exactly representable.
+        labels=classify_structure(data,1,1)
+        self.assertEqual([x.label for x in labels if x.pivot.kind=="HIGH"],
+                         ["FIRST_HIGH","HH","EH","LH"])
+        self.assertEqual([x.label for x in labels if x.pivot.kind=="LOW"],
+                         ["FIRST_LOW","EL","LL","HL"])
+    def test_prefix_and_timestamps(self):
+        data=bars([2,5,3,6,2,7,3],[1,2,1,2,1,2,1])
+        full=classify_structure(data,1,1)
+        self.assertEqual(tuple(x.pivot for x in full),confirmed_pivots(data,1,1))
+        for n in range(len(data)+1):
+            self.assertEqual(classify_structure(data[:n],1,1),
+                             tuple(x for x in full if x.pivot.confirmation_time<=n))
+    def test_same_kind(self):
+        data=bars([2,5,2,4,2])
+        self.assertEqual([x.label for x in classify_structure(data,1,1)],
+                         ["FIRST_HIGH","LH"])
+    def test_dual_pivot(self):
+        self.assertEqual([x.label for x in classify_structure(bars([3,6,3],[2,1,2]),1,1)],
+                         ["FIRST_HIGH","FIRST_LOW"])
+    def test_empty(self):
+        self.assertEqual(classify_structure([],1,1),())
+    def test_invalid_input(self):
+        with self.assertRaises(ValueError):
+            classify_structure([Bar(1,D(3),D(2),D(1),D(1))],1,1)
+    def test_equal_low_neighbors(self):
+        self.assertEqual(confirmed_pivots(bars([9]*5,[5,2,2,4,5]),2,2),())
