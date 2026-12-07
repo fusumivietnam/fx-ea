@@ -26,3 +26,5 @@
 - Correct warning 68 root cause: positive major version metadata 1.00, following second owner-reported compile (0 errors, 1 warning). Project remains unreleased V0.1 (#13).
 
 - Record owner-reported successful strict MetaEditor build wrapper at 94cc621 (both EA and test script); raw evidence review and native runtime pending. Reconcile roadmap with current milestones (#13).
+
+- Review supplied Windows build manifest: both MQL5 targets zero errors and warnings at 94cc621; native tests pending. Fix summary serialization to avoid incidental PowerShell metadata (#13).
