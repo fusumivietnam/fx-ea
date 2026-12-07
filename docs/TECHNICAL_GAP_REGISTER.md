@@ -14,7 +14,7 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | GAP-003 | P0 | No portfolio risk, drawdown, margin, currency exposure | Open; order route disabled |
 | GAP-005 | P0 | No execution/reconciliation | Open; order route disabled |
 | GAP-006 | P1 | No replay, bounded scan or session-aware gap classification | Open |
-| GAP-008 | P1 | Native test evidence and traceability | 10/10 PASS in owner screenshot; synthetic verifier tests 9/9 passed at e807bbc; actual EX5 hash and runtime revision linkage pending (#13, #14) |
+| GAP-008 | P1 | Native test evidence and traceability | 10/10 PASS in owner screenshot; synthetic verifier tests 9/9 passed at e807bbc; installed EX5 verifier 2/2 PASS at 27bcf34; fresh runtime linkage pending (#13, #14) |
 | GAP-010 | P1 | Branch protection not verified | Owner action |
 No gap closed without evidence. Do not call V0.1 accepted.
 
