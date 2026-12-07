@@ -10,7 +10,7 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | BUG-006 | P1 | Broker metadata retrieval and finite checks incomplete | Explicit success and finite checks added; volume grid, costs and broker tests pending |
 | BUG-007 | P1 | Regressed bar admitted to alignment | Excluded before alignment; regression tests pending |
 | BUG-008 | P2 | Per-timer array allocation | Allocate once in OnInit; performance evidence pending |
-| GAP-002 | P0 | Strict compiler gate not met | Owner reports build wrapper success at 94cc621 after positive-major metadata fix; both targets passed wrapper gate by its contract. Build manifest and logs pending review (#13) |
+| GAP-002 | P0 | Strict compiler gate | Met at 94cc621; owner manifest reviewed; revalidate when MQL5 changes (#13) |
 | GAP-003 | P0 | No portfolio risk, drawdown, margin, currency exposure | Open; order route disabled |
 | GAP-005 | P0 | No execution/reconciliation | Open; order route disabled |
 | GAP-006 | P1 | No replay, bounded scan or session-aware gap classification | Open |
@@ -32,3 +32,7 @@ Revision d3e20d2: ForexBots 0 errors, 1 warning (68), 582 ms, X64 Regular. 0.100
 
 ## Third Windows build (owner-reported)
 At revision 94cc621, wrapper printed Compilation evidence after compiling both targets and writing build-evidence.json. This indicates strict zero-error/zero-warning and fresh EX5 checks passed. Raw summaries, compiler version and hashes not yet inspected. No native tests executed. CI run 47852861661 independently verified 29 Python tests at that revision. Keep GAP-002 open pending manifest review and GAP-008 open pending runtime evidence.
+
+## Manifest review
+Owner-supplied manifest reviewed: revision 94cc62189a0bd5f827d2531d7c2005a6907e49897e51d6cc0c1af0ad8045b936, UTC 2026-12-07T15:22:58Z, MetaEditor 5.0.0.6380; ForexBots 0 errors/0 warnings (567 ms), FxCoreTests 0 errors/0 warnings (404 ms); both exit codes 1, both EX5 and log hashes reported. Native tests not_run. Hashes not independently recomputed from binaries. Raw manifest retained privately.
+| BUG-009 | P2 | Build JSON contains PowerShell provider metadata and local paths | Plain-string summary fix committed; Windows rerun pending (#13) |
