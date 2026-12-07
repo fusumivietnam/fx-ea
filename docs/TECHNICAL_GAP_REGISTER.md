@@ -6,7 +6,7 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | BUG-002 | P1 | TimeCurrent can freeze without ticks | Live connection/estimated server clock guard added; clock skew tests pending |
 | BUG-003 | P1 | Pre-copy synchronization check can prevent history request | CopyRates before synchronization gate; cold-start test pending |
 | BUG-004 | P1 | Checkpoint account/broker namespace not automatic | Account/server length-prefixed namespace added; runtime isolation and key-length acceptance pending |
-| BUG-005 | P1 | Concurrent writers unsupported, checkpoint before log may lose event on crash | Second-instance lock rejection observed in owner screenshot; release/reacquire, restart and durable event ledger remain open |
+| BUG-005 | P1 | Concurrent writers unsupported, checkpoint before log may lose event on crash | Second-instance rejection and successful EA reinitialization observed; full terminal restart, crash recovery and durable event ledger remain open |
 | BUG-006 | P1 | Broker metadata retrieval and finite checks incomplete | Explicit success and finite checks added; volume grid, costs and broker tests pending |
 | BUG-007 | P1 | Regressed bar admitted to alignment | Excluded before alignment; regression tests pending |
 | BUG-008 | P2 | Per-timer array allocation | Allocate once in OnInit; performance evidence pending |
@@ -45,3 +45,6 @@ Owner MT5 Experts screenshot reviewed (terminal-displayed 2026-12-07 22:47–22:
 
 ## Checkpoint smoke evidence
 Owner screenshot 2026-12-07: two FX2 global variables with identical value 1796659200 displayed at 22:54, demo observer initialized again at 22:54:36; both symbols logged bar 16:00 again after earlier session at 22:51–22:52. Checkpoint creation observed; earlier scope and full key names not established. Same-scope restart deduplication remains inconclusive. Repeat with unchanged scope/account/symbol/timeframe within same closed bar; capture FXOBS and FXSYNC after restart. No raw screenshot or account identifiers published.
+
+## Restart observation evidence
+Owner screenshots reviewed: configured two symbols, nonempty unchanged test scope and H1; two FX2 variables retained value 1796659200 at 22:56. Successful initialization at 22:55:51 and 22:56:54; subsequent displayed log shows EURUSD FXOBS at 23:01:08.971 and GBPUSD FXOBS at 23:01:26.968 for new closed bar 17:00, no repeated 16:00 FXOBS in displayed interval. Normal reinitialization and resumed observation supported; checkpoint deduplication remains provisional because no valid aligned scan for old bar was shown after restart. No FXSYNC for new bar shown yet. Exact runtime artifact linkage, terminal process restart and disconnect tests pending. No account identifiers or screenshots published.
