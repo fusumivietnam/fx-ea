@@ -9,3 +9,5 @@ Refs #1 #5 #11. No execution route is permitted.
 
 ## Namespace and lock increment
 New FX2 keys deliberately do not migrate old FXOBS1 checkpoints. Validate length <=63, ASCII, unique account/server/scope/symbol/timeframe. Overlength or unsupported characters reject initialization; no truncation. One observer per demo terminal using exclusive file handle; verify a second chart cannot start, failed initialization releases handle, and restart reacquires it. Verify account change stops observation, tester bypasses terminal lock, separate terminal directories are independent. Run Scripts/FxCoreTests.mq5 and capture FXTEST SUMMARY and return code. Owner-supplied MT5 Experts screenshot reviewed, terminal-displayed 2026-12-07 22:42:14.705, FxCoreTests (EURUSD,M5): all ten named checks PASS; FXTEST SUMMARY checks=10 failures=0. Runtime output observed, exact installed EX5 hash, revision and script return code not supplied; build manifest for this run not yet linked. No trade permission inferred beyond tested FxMaySubmitOrders false.
+
+Second-instance rejection observed in owner screenshot; lock release/reacquisition and checkpoint restart still pending.
