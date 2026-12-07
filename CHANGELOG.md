@@ -56,3 +56,5 @@ Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, s
 - Record strict Windows build 2/2 at 27bcf34 and BUG-009 summary serialization verification; actual installed hash and native runtime pending (#13 #14).
 
 - Record owner installed EX5 verification 2/2 PASS at 27bcf34; fresh native runtime pending (#14).
+
+- Record fresh native 10/10 and two successive aligned M1 bars from owner screenshot after verified install; post-run hash, input confirmation and restart tests pending (#1 #11 #14).
