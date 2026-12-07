@@ -19,3 +19,6 @@ At each work session, reconcile open issues/PRs, report changes with links, pend
 - D-005 (2026-12-06): Owner elects to keep GitHub Public and leverage MQL5 Community. Public-safe generic research and original code may proceed; third-party reuse requires verified permission, attribution and review. Restricted material stays private. See [community register](../knowledge/MQL5_COMMUNITY.md).
 
 - D-006 (2026-12-07, proposed engineering decision): use isolated official MetaEditor build environment; do not expose a persistent runner with trading access to public PRs. Build and runtime acceptance are distinct. See MQL5_BUILD_PROTOCOL.md (#13).
+
+## Roadmap reconciliation
+After each milestone or material blocker change, reconcile ROADMAP.md with observed evidence, linked issues, GAP register and changelog. Distinguish owner-reported evidence, inspected artifacts and independently executed tests; do not promote a draft or close a release gate without acceptance. Keep main as approved baseline and draft roadmap on active PR until owner approves merge.
