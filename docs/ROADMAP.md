@@ -24,7 +24,8 @@ No dates or performance commitments. Proprietary implementation waits for privat
 | Native FxCoreTests | 10/10 PASS — owner screenshot reviewed; exact runtime artifact linkage pending |
 | Initial multi-symbol observation | PASS in owner screenshot: EURUSD/GBPUSD H1 same closed bar and FXSYNC symbols=2 |
 | Exclusive observation lock | Second-instance rejection observed; release/reacquire pending |
-| Stale quote, restart, checkpoint and broker compatibility | Pending MT5 demo/tester evidence |
+| Checkpoint creation | Two FX2 variables observed in owner screenshot; same-scope restart deduplication pending |
+| Stale quote, restart and broker compatibility | Pending MT5 demo/tester evidence |
 | V0.1 acceptance | Pending quality gate, review and owner approval |
 
 Next: link runtime artifacts to build manifest, test deduplication across successive H1 bars, checkpoint restart and lock recovery, then remaining observation smoke tests (#13, #1, #11, #12). Keep execution disabled. Reference risk work may proceed offline; minimum central risk and reconciliation gates must be validated before any order-capable strategy activation, irrespective of version numbering. Full portfolio controls remain #5. See TECHNICAL_GAP_REGISTER.md and QUALITY_GATE.md. Roadmap tracks milestones; issues track tasks; changelog records changes. Update milestones whenever evidence changes, not by estimated percentages.
