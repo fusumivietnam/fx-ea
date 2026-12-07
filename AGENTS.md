@@ -11,3 +11,5 @@
 - Use the [MQL5 community register](knowledge/MQL5_COMMUNITY.md) for external research; check source permissions before copying code, preserve attribution and validate independently. Public does not mean licensed for redistribution.
 
 - Mandatory quality workflow: read docs/CODING_STANDARD.md, docs/SOURCE_TRACEABILITY.md, docs/TECHNICAL_GAP_REGISTER.md and docs/QUALITY_GATE.md before implementing. Record source-derived facts separately from design decisions; never close a gap without observed evidence.
+
+- Project-level instruction mirror: docs/PROJECT_INSTRUCTIONS.md. Keep it aligned with owner decisions and the technical policies; GitHub remains the authoritative work state.
