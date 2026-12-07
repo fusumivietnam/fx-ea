@@ -16,6 +16,8 @@ In an isolated demo terminal, install the exact compiled outputs, execute FxCore
 Do not attach a persistent self-hosted runner with access to a trading terminal or private data to a public repository. Prefer isolated disposable Windows build environment, manual approved builds initially. No untrusted PR execution on privileged systems.
 
 Owner-supplied manifest reviewed: revision 94cc62189a0bd5f827d2531d7c2005a6907e49897e51d6cc0c1af0ad8045b936, UTC 2026-12-07T15:22:58Z, MetaEditor 5.0.0.6380; ForexBots 0 errors/0 warnings (567 ms), FxCoreTests 0 errors/0 warnings (404 ms); both exit codes 1, both EX5 and log hashes reported. Native tests not_run. Hashes not independently recomputed from binaries. Raw manifest retained privately.
-Build manifest summary should be plain text; serialization correction pending Windows verification.
+Build manifest summary should be plain text; serialization correction verified on both targets at 27bcf34.
 
 Installed artifact verifier and synthetic acceptance fixtures: see [EX5 verification](EX5_VERIFICATION.md) (#14). Synthetic Windows tests 9/9 passed at e807bbc; actual artifact verification pending; hash verification does not establish loaded runtime identity.
+
+Owner Windows strict build at 27bcf34622e987813e183123c23fe93d392b983b994d10c8c42c082816d7c654, UTC 2026-12-07T17:44:31.7464066Z, MetaEditor 5.0.0.6380, both targets 0 errors/0 warnings, exit codes 1. ForexBots 562 ms SHA256 EE0CE281727D29C5B89B5C0BAF57CB55ACD5D274CF772ACE1EA712D19764562C; FxCoreTests 417 ms SHA256 ADEFF6B469F6B74721A7739908E360DCB3692520B072C6447BECF5FB736AD9FF. Both summary fields confirmed strings; BUG-009 observed defect resolved. Native tests not_run; installed hashes not yet verified. Python CI #50 run 47882196464 success at same revision.
