@@ -2,7 +2,7 @@
 Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not runtime evidence.
 | ID | Priority | Finding | Disposition |
 |---|---|---|---|
-| BUG-001 | P0 | CI checkout failed before tests; 64-character revision treated as branch/tag pattern in run 47673259928 | Branch/ref checkout plus exact revision check proposed; CI evidence pending |
+| BUG-001 | P0 | CI checkout failed before tests; 64-character revision treated as branch/tag pattern in run 47673259928 | Run 47755586601 confirmed SHA-1 client vs SHA-256 server; explicit object-format initialization and exact fetch committed (8137c85c); CI evidence pending |
 | BUG-002 | P1 | TimeCurrent can freeze without ticks | Live connection/estimated server clock guard added; clock skew tests pending |
 | BUG-003 | P1 | Pre-copy synchronization check can prevent history request | CopyRates before synchronization gate; cold-start test pending |
 | BUG-004 | P1 | Checkpoint account/broker namespace not automatic | Open; require unique scope, no trading |
@@ -17,3 +17,6 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | GAP-008 | P1 | No MQL5 executable tests | Open |
 | GAP-010 | P1 | Branch protection not verified | Owner action |
 No gap closed without evidence. Do not call V0.1 accepted.
+
+## Local evidence (2026-12-07)
+Python 3.13.5: 10/10 existing unit tests passed after recreating the four retrieved Python files verbatim in an isolated local directory; not a Git checkout or MQL5 test. Command: `python -m unittest discover -s tests -v`. File SHA256: bar_sync.py c2659cb1052b3d03045af84adfa849ca57dd0e0cbf8073535c1e325ef80d8941; manifest.py 5fd351df789135b8b8f8b074402a6e12229630eaf119c2b2f9de67aa4eca6d90; tests/test_bar_sync.py 22d2e1a6212153f0a909c440099c65d127e567f167f747d85f7af63d456b41d9; tests/test_manifest.py 5353b2e3d5d952f703f74662b8beddd7aab4298b6b9abee0cf429ebc45a3a334.
