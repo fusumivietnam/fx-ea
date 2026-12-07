@@ -1,0 +1,45 @@
+"""Offline confirmed pivot primitive; caller supplies closed immutable bars."""
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Iterable
+
+@dataclass(frozen=True)
+class Bar:
+    time: int
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    close: Decimal
+
+@dataclass(frozen=True)
+class Pivot:
+    kind: str
+    center_time: int
+    confirmation_time: int
+    price: Decimal
+
+def confirmed_pivots(bars: Iterable[Bar], left: int, right: int) -> tuple[Pivot, ...]:
+    """Return pivots in confirmation order; available only after confirmation close."""
+    if type(left) is not int or type(right) is not int or min(left,right)<1:
+        raise ValueError("positive integer windows required")
+    data=tuple(bars)
+    previous=0
+    for bar in data:
+        if not isinstance(bar,Bar) or type(bar.time) is not int or bar.time<=previous:
+            raise ValueError("strictly increasing positive integer timestamps required")
+        prices=(bar.open,bar.high,bar.low,bar.close)
+        if any(not isinstance(p,Decimal) or not p.is_finite() or p<=0 for p in prices):
+            raise ValueError("finite positive Decimal prices required")
+        if not (bar.low<=min(bar.open,bar.close)<=max(bar.open,bar.close)<=bar.high):
+            raise ValueError("invalid OHLC geometry")
+        previous=bar.time
+    result=[]
+    for i in range(left,len(data)-right):
+        center=data[i]
+        neighbors=data[i-left:i]+data[i+1:i+right+1]
+        confirmation=data[i+right].time
+        if all(center.high>b.high for b in neighbors):
+            result.append(Pivot("HIGH",center.time,confirmation,center.high))
+        if all(center.low<b.low for b in neighbors):
+            result.append(Pivot("LOW",center.time,confirmation,center.low))
+    return tuple(result)
