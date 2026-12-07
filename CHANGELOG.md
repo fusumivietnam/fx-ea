@@ -18,3 +18,5 @@
 - Add account/server checkpoint namespace, terminal-local exclusive observation lock, account-context guard and native MQL5 test script. Add project instructions mirror; native runtime evidence pending.
 
 - Add isolated Windows MetaEditor build wrapper and evidence protocol (#13); compilation remains unverified.
+
+- Add offline Decimal central risk evaluator and 19 synthetic acceptance tests (#5); no order authorization. Owner reports MetaEditor installed; local compile evidence pending (#13).
