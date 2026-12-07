@@ -28,3 +28,5 @@ For each change record source, requirement, original design, code path, fixture,
 - Independent Python Decimal model in research/python/central_risk.py; synthetic tests in tests/test_central_risk.py. Not a broker adapter or trading permission. Persistence, account snapshot completeness, cash-flow reconciliation and margin/exposure checks remain separate requirements.
 
 - https://www.mql5.com/en/docs/constants/errorswarnings/warningscompile and https://www.mql5.com/en/book/basis/preprocessor/preprocessor_properties — warning 68 and version format; normalize property to 0.100 and verify with installed compiler. No release/version scope change.
+
+- Warning 68 follow-up (#13): https://www.mql5.com/en/forum/393733/page1004 (MetaQuotes administrator post 10036: major >=1); https://www.mql5.com/en/articles/385 (1.00 example). Prior 0.100 fix failed on owner compiler. Use 1.00 metadata only; verify actual compile.
