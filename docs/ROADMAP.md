@@ -22,7 +22,9 @@ No dates or performance commitments. Proprietary implementation waits for privat
 | Python reference tests | 29/29, CI run [47852861661](https://github.com/fusumivietnam/fx-ea/actions/runs/47852861661) at 94cc621; Windows Python 3.14.6 also reported 29/29 on prior revision |
 | MetaEditor compile gate | PASS at 94cc621 — owner manifest reviewed: both targets 0 errors/0 warnings; MetaEditor 6380; artifact hashes reported |
 | Native FxCoreTests | 10/10 PASS — owner screenshot reviewed; exact runtime artifact linkage pending |
-| Multi-symbol, stale quote, restart, lock and broker compatibility | Pending MT5 demo/tester evidence |
+| Initial multi-symbol observation | PASS in owner screenshot: EURUSD/GBPUSD H1 same closed bar and FXSYNC symbols=2 |
+| Exclusive observation lock | Second-instance rejection observed; release/reacquire pending |
+| Stale quote, restart, checkpoint and broker compatibility | Pending MT5 demo/tester evidence |
 | V0.1 acceptance | Pending quality gate, review and owner approval |
 
-Next: link native test artifact to build manifest, then observation smoke tests (#13, #1, #11, #12). Keep execution disabled. Reference risk work may proceed offline; minimum central risk and reconciliation gates must be validated before any order-capable strategy activation, irrespective of version numbering. Full portfolio controls remain #5. See TECHNICAL_GAP_REGISTER.md and QUALITY_GATE.md. Roadmap tracks milestones; issues track tasks; changelog records changes. Update milestones whenever evidence changes, not by estimated percentages.
+Next: link runtime artifacts to build manifest, test deduplication across successive H1 bars, checkpoint restart and lock recovery, then remaining observation smoke tests (#13, #1, #11, #12). Keep execution disabled. Reference risk work may proceed offline; minimum central risk and reconciliation gates must be validated before any order-capable strategy activation, irrespective of version numbering. Full portfolio controls remain #5. See TECHNICAL_GAP_REGISTER.md and QUALITY_GATE.md. Roadmap tracks milestones; issues track tasks; changelog records changes. Update milestones whenever evidence changes, not by estimated percentages.
