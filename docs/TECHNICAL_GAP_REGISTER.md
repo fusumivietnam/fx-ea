@@ -10,11 +10,11 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | BUG-006 | P1 | Broker metadata retrieval and finite checks incomplete | Explicit success and finite checks added; volume grid, costs and broker tests pending |
 | BUG-007 | P1 | Regressed bar admitted to alignment | Excluded before alignment; regression tests pending |
 | BUG-008 | P2 | Per-timer array allocation | Allocate once in OnInit; performance evidence pending |
-| GAP-002 | P0 | Strict compiler gate not met | Two owner-reported EA builds generated code with 0 errors and warning 68; positive major metadata fix pending rerun of both targets (#13) |
+| GAP-002 | P0 | Strict compiler gate not met | Owner reports build wrapper success at 94cc621 after positive-major metadata fix; both targets passed wrapper gate by its contract. Build manifest and logs pending review (#13) |
 | GAP-003 | P0 | No portfolio risk, drawdown, margin, currency exposure | Open; order route disabled |
 | GAP-005 | P0 | No execution/reconciliation | Open; order route disabled |
 | GAP-006 | P1 | No replay, bounded scan or session-aware gap classification | Open |
-| GAP-008 | P1 | No MQL5 executable test evidence | Native script FxCoreTests added; build protocol #13; compile and execution pending |
+| GAP-008 | P1 | No MQL5 executable test evidence | Native script FxCoreTests included in successful owner-reported build wrapper; native execution and evidence pending (#13) |
 | GAP-010 | P1 | Branch protection not verified | Owner action |
 No gap closed without evidence. Do not call V0.1 accepted.
 
@@ -29,3 +29,6 @@ Python 3.14.6 on Windows: 29 tests passed. MetaEditor ForexBots: 0 errors, 1 war
 
 ## Second Windows compilation (owner-reported)
 Revision d3e20d2: ForexBots 0 errors, 1 warning (68), 582 ms, X64 Regular. 0.100 did not resolve warning. MetaQuotes administrator explicitly states major version must be at least one (https://www.mql5.com/en/forum/393733/page1004, post 10036); official Market publishing article https://www.mql5.com/en/articles/385 uses 1.00. Set compiler metadata to 1.00, retain V0.1 maturity and observation-only behavior. Both strict builds and native runtime still pending.
+
+## Third Windows build (owner-reported)
+At revision 94cc621, wrapper printed Compilation evidence after compiling both targets and writing build-evidence.json. This indicates strict zero-error/zero-warning and fresh EX5 checks passed. Raw summaries, compiler version and hashes not yet inspected. No native tests executed. CI run 47852861661 independently verified 29 Python tests at that revision. Keep GAP-002 open pending manifest review and GAP-008 open pending runtime evidence.
