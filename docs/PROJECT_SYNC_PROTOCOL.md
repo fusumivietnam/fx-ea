@@ -1,0 +1,16 @@
+# Project dashboard sync protocol (#9)
+The local owner-authenticated GitHub CLI is the only current write path. Keep private project identifiers, exports, plans and credentials outside the public repository.
+
+Run tools/sync-github-project.ps1 with -Owner, -ProjectNumber and -Repository for a read-only summary. An optional -PlanPath points to an external JSON array of explicit changes. Default is dry run; -Apply requires an explicit plan. Example row (illustrative, not a current change): {"number":1,"type":"Issue","field":"Evidence","expected":"Not Tested","value":"Partial","reason":"Reviewed partial evidence in issue."}
+
+Allowed fields: Priority, Target Version, Module, Work Type, Evidence, Status. Approval is never writable; Done, Approved and Rejected items are protected; the helper cannot set Done or Evidence Pass. Owner handles acceptance separately. Existing identical desired values are skipped. All rows are validated before writes. Each write checks the latest item state and reads back the result. Stop on error; prior writes may persist. No atomic compare-and-set or transaction across GitHub requests; use one operator and avoid concurrent edits. This helper does not add/delete items or configure workflows. CLI output field names are based on owner-observed schema; fail closed on missing mappings or invalid options.
+
+## Acceptance tests (not yet executed)
+1. Read-only summary: expected 13 items at initial baseline.
+2. No-op plan matching an existing value: zero planned changes, including with Apply.
+3. Stale expected value for a genuinely different desired value: reject before any write.
+4. Approval edit, Done transition, Evidence Pass, duplicate row, missing item/option: reject before any write.
+5. On an owner-approved disposable test item, change a permitted field, verify readback, rerun and observe zero writes; restore original value with explicit plan.
+6. Confirm automatic import of a real new scoped issue and default Todo; reopening does not imply acceptance and requires evidence review.
+PowerShell 5.1 runtime and live integration not yet verified for this helper. Initial 91-field synchronization was a separate owner-executed script.
+Sources: https://cli.github.com/manual/gh_project_item-edit ; https://cli.github.com/manual/gh_project_item-list ; https://cli.github.com/manual/gh_project_field-list .
