@@ -1,5 +1,5 @@
 #property strict
-#property version "0.10"
+#property version "0.100"
 #property description "FX-EA V0.1 observation-only prototype"
 #include <Core/MarketData.mqh>
 #include <Core/BarSync.mqh>
