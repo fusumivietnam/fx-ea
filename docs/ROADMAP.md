@@ -5,7 +5,7 @@ Development status: V0.1 draft PR #10; approved main baseline remains V0.0. Stat
 |---|---|---|---|
 | 0.0 | Foundation | Docs and initial backlog | Baseline on main |
 | 0.1 | Core engine | Compile, demo-only, multi-symbol smoke tests | In validation — #1 #2 #11 #12 #13 |
-| 0.2 | Market structure and regime | Deterministic fixtures, no lookahead | Planned — #3 |
+| 0.2 | Market structure and regime | Deterministic fixtures, no lookahead | Offline reference in research — #3 |
 | 0.3 | Strategy interfaces | Private specifications approved, independent tests | Planned — #4 |
 | 0.4 | Portfolio risk | Exposure, sizing and loss controls tested | Reference model in progress — #5 |
 | 0.5 | Position management | Individual module ablation and stress tests | Planned — #6 |
@@ -29,3 +29,6 @@ No dates or performance commitments. Proprietary implementation waits for privat
 | V0.1 acceptance | Pending quality gate, review and owner approval |
 
 Next: cold-start history test, post-run artifact verification (#14), H1 regression and remaining negative-path tests (#13, #1, #11, #12). Keep execution disabled. Reference risk work may proceed offline; minimum central risk and reconciliation gates must be validated before any order-capable strategy activation, irrespective of version numbering. Full portfolio controls remain #5. See TECHNICAL_GAP_REGISTER.md and QUALITY_GATE.md. Roadmap tracks milestones; issues track tasks; changelog records changes. Update milestones whenever evidence changes, not by estimated percentages.
+
+## V0.2 research milestone (separate branch)
+Confirmed pivots and same-kind classification implemented; isolated Python 19/19 PASS. Full-suite CI, causal break events, regime, MQL5 parity and owner acceptance pending. V0.1 remains independently under validation.
