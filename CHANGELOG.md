@@ -30,3 +30,5 @@
 - Review supplied Windows build manifest: both MQL5 targets zero errors and warnings at 94cc621; native tests pending. Fix summary serialization to avoid incidental PowerShell metadata (#13).
 
 - Record first native FxCoreTests runtime: 10/10 PASS, owner screenshot reviewed; exact artifact linkage pending (#13). Next: multi-symbol observation smoke.
+
+- Record initial two-symbol H1 synchronization and second-instance lock rejection from owner MT5 screenshot (#1 #11 #12 #13); runtime artifact linkage and remaining smoke tests pending.
