@@ -21,3 +21,8 @@ For each change record source, requirement, original design, code path, fixture,
 - https://www.mql5.com/en/book/intro/edit_compile_run — MQ5 to EX5 and manual F7 fallback.
 - https://www.mql5.com/en/articles/9266 — community batch compilation lead, no code reused.
 - Independent design: stage committed files, validate exact revision and fresh EX5, hash artifacts; /inc compatibility and PowerShell runtime pending.
+
+## Central risk reference (#5)
+- https://www.mql5.com/en/docs/constants/environment_state/accountinformation — equity and margin amounts in account currency; margin level in percent. Verified 2026-12-07.
+- https://www.mql5.com/en/docs/trading/ordercalcprofit — estimated P/L in account currency; failure and market dependence. Verified 2026-12-07.
+- Independent Python Decimal model in research/python/central_risk.py; synthetic tests in tests/test_central_risk.py. Not a broker adapter or trading permission. Persistence, account snapshot completeness, cash-flow reconciliation and margin/exposure checks remain separate requirements.
