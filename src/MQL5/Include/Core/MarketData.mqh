@@ -9,16 +9,21 @@ struct FxSnapshot
 };
 bool FxReadClosedBar(const string symbol,const ENUM_TIMEFRAMES tf,FxSnapshot &out)
 {
-   if(!SymbolIsSynchronized(symbol)) return false;
-   if(!SeriesInfoInteger(symbol,tf,SERIES_SYNCHRONIZED)) return false;
+   if(!MQLInfoInteger(MQL_TESTER) && !TerminalInfoInteger(TERMINAL_CONNECTED)) return false;
    MqlRates rates[1];
    MqlTick tick;
    if(CopyRates(symbol,tf,1,1,rates)!=1) return false;
+   if(!SymbolIsSynchronized(symbol) || !SeriesInfoInteger(symbol,tf,SERIES_SYNCHRONIZED)) return false;
    if(!SymbolInfoTick(symbol,tick)) return false;
-   double point=SymbolInfoDouble(symbol,SYMBOL_POINT);
+   double point=0;
+   if(!SymbolInfoDouble(symbol,SYMBOL_POINT,point)) return false;
+   if(!MathIsValidNumber(point) || !MathIsValidNumber(tick.bid) ||
+      !MathIsValidNumber(tick.ask) || !MathIsValidNumber(rates[0].close)) return false;
    if(point<=0 || tick.bid<=0 || tick.ask<tick.bid || rates[0].time<=0 ||
       rates[0].close<=0 || tick.time<=0) return false;
-   datetime now=TimeCurrent();
+   // Live estimated server clock advances without new quotes; tester uses simulated time.
+   datetime now=MQLInfoInteger(MQL_TESTER) ? TimeCurrent() : TimeTradeServer();
+   if(now<=0) return false;
    if(now<tick.time || now-tick.time>120) return false;
    out.symbol=symbol;
    out.bar_time=rates[0].time;
