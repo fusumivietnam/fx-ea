@@ -38,3 +38,5 @@
 - Record successful EA reinitialization and resumed H1 observation on both symbols; persistent same-bar deduplication remains provisional (#1 #11 #12).
 
 - Record owner-verified GitHub Projects initialization and field synchronization; dashboard reconciliation protocol added (#9). View/workflow verification and reusable sync helper remain pending.
+
+- Add local explicit-plan GitHub Projects reconciliation helper and acceptance protocol (#9); dry-run default, acceptance protection, per-write readback; PowerShell and live integration pending.
