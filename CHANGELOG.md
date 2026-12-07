@@ -16,3 +16,5 @@
 - Quality stabilization (#12): connection and quote clock guards, history request before sync check, reject regressed bars, reuse scan arrays, validate broker metadata and adjust CI checkout with exact revision verification. Runtime evidence pending.
 
 - Add account/server checkpoint namespace, terminal-local exclusive observation lock, account-context guard and native MQL5 test script. Add project instructions mirror; native runtime evidence pending.
+
+- Add isolated Windows MetaEditor build wrapper and evidence protocol (#13); compilation remains unverified.
