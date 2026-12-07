@@ -23,3 +23,5 @@ Owner Windows regression at b745ec2: duplicate rejected with correct reason, dis
 Owner confirms Apply no-op result PLANNED CHANGES: 0 / SYNC COMPLETE: 0/0 after b745ec2 regression. Actual nonzero writes and auto-add integration pending. Use scoped GAP-008 issue for next legitimate dashboard integration test. Python CI #44 at ed0a1c7 completed success.
 
 Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, six explicit field changes previewed and applied, SYNC COMPLETE: 6/6 (per-write readback). Auto-add and default Todo observed for this issue. Post-write repeat and owner Approval initialization not yet evidenced; reopen/sub-issue/PR workflow triggers and concurrent failure paths untested. Python CI #46 at 96c6a77 success.
+
+Owner confirmed post-write repeat 0/0 and screenshot shows Approval Pending on #14 and automation timeline added/moved to Todo. Normal reconciliation path accepted as observed; concurrent failures and other workflow triggers remain untested.
