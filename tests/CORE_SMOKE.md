@@ -3,3 +3,6 @@ Copy src/MQL5/Experts and Include contents into corresponding MT5 data folders. 
 
 ## Synchronization (#11)
 Check FXSYNC emits once only when every symbol has a valid closed bar with identical opening time in the same scan. Delay one symbol, invalidate its quote, or introduce a session gap: no mixed-time portfolio event. FXGAP is diagnostic, not proof of missed data. FXSLOW reports scans lasting at least two seconds; benchmark 1/7/32 symbols. Latest-only policy does not replay missing bars. Timer calls are not hard-bounded; CopyRates may block. Restart deduplication remains session-local. Run with market open and real ticks; attach evidence before acceptance.
+
+## Regression tests (#12)
+Cold start with missing history: request history and wait for synchronized data. Disconnect or freeze quote feed: suppress observations. Regress a symbol timestamp: no portfolio alignment. Test clock skew, session gaps and tester time separately. Verify reused scan arrays reset each cycle. All MT5 cases pending execution.
