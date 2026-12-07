@@ -1,0 +1,4 @@
+# Quality gates
+V0.1 remains draft. Required for observation-only acceptance: exact revision Python tests, MetaEditor compile log (zero errors; resolve warnings), multi-symbol demo/tester smoke, stale/disconnected data and cold start tests, restart and namespace tests, source traceability and owner review. P0/P1 issues affecting the scope must be closed or explicitly excluded with no execution route.
+Trading acceptance is separate: approved private risk policy, aggregate exposure and loss controls, order validation, transaction reconciliation, costs, recovery, OOS/demo evidence and explicit owner approval. No live enablement.
+CI checkout failure is not a test result. Verify actual tested revision; no silent fallback. Branch protection and mandatory checks require owner configuration and verification.
