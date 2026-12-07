@@ -1,0 +1,43 @@
+name: Python unit tests
+on:
+  push:
+    paths:
+      - 'research/python/**'
+      - '.github/workflows/python-tests.yml'
+  pull_request:
+    paths:
+      - 'research/python/**'
+      - '.github/workflows/python-tests.yml'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact public revision with matching object format
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            format=sha1
+          elif [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            format=sha256
+          else
+            echo "Invalid commit identifier" >&2
+            exit 1
+          fi
+          [[ "$SOURCE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$SOURCE_REPO.git"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "$EXPECTED_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -v
+        working-directory: research/python

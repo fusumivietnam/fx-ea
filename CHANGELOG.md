@@ -4,3 +4,59 @@
 - Add architecture, roadmap, risk framework, validation protocol, knowledge catalog, strategy template and agent rules.
 - Add public repository safeguards and initial work planning.
 - No executable EA, compiler evidence, backtest or live deployment included.
+
+## Unreleased — V0.1 observation prototype
+- Add centralized governance, public community source register and draft observation-only EA.
+- Add latest-only multi-symbol synchronization barrier, gap and timer diagnostics (#11).
+- Add Python reference fixtures and CI configuration; MT5 runtime evidence pending.
+
+- Add opt-in terminal-local observation checkpoints, trade intent validation and preliminary broker-aware sizing; order submission remains disabled (#1 #5).
+- CI run 47672828367 failed before tests at missing merge ref; checkout now targets explicit head SHA, retest pending.
+
+- Quality stabilization (#12): connection and quote clock guards, history request before sync check, reject regressed bars, reuse scan arrays, validate broker metadata and adjust CI checkout with exact revision verification. Runtime evidence pending.
+
+- Add account/server checkpoint namespace, terminal-local exclusive observation lock, account-context guard and native MQL5 test script. Add project instructions mirror; native runtime evidence pending.
+
+- Add isolated Windows MetaEditor build wrapper and evidence protocol (#13); compilation remains unverified.
+
+- Add offline Decimal central risk evaluator and 19 synthetic acceptance tests (#5); no order authorization. Owner reports MetaEditor installed; local compile evidence pending (#13).
+
+- Normalize EA version property to 0.100 in response to actual MetaEditor warning 68 (#13); first owner-reported EA compile had zero errors, one warning. Retest pending.
+
+- Correct warning 68 root cause: positive major version metadata 1.00, following second owner-reported compile (0 errors, 1 warning). Project remains unreleased V0.1 (#13).
+
+- Record owner-reported successful strict MetaEditor build wrapper at 94cc621 (both EA and test script); raw evidence review and native runtime pending. Reconcile roadmap with current milestones (#13).
+
+- Review supplied Windows build manifest: both MQL5 targets zero errors and warnings at 94cc621; native tests pending. Fix summary serialization to avoid incidental PowerShell metadata (#13).
+
+- Record first native FxCoreTests runtime: 10/10 PASS, owner screenshot reviewed; exact artifact linkage pending (#13). Next: multi-symbol observation smoke.
+
+- Record initial two-symbol H1 synchronization and second-instance lock rejection from owner MT5 screenshot (#1 #11 #12 #13); runtime artifact linkage and remaining smoke tests pending.
+
+- Record checkpoint creation evidence; same-scope restart deduplication remains inconclusive (#1 #12).
+
+- Record successful EA reinitialization and resumed H1 observation on both symbols; persistent same-bar deduplication remains provisional (#1 #11 #12).
+
+- Record owner-verified GitHub Projects initialization and field synchronization; dashboard reconciliation protocol added (#9). View/workflow verification and reusable sync helper remain pending.
+
+- Add local explicit-plan GitHub Projects reconciliation helper and acceptance protocol (#9); dry-run default, acceptance protection, per-write readback; PowerShell and live integration pending.
+
+- Record nine owner-observed project sync checks and multi-row JSON defect; normalize parser and add dry-run regression fixture (#9). Retest pending.
+
+- BUG-010: owner Windows regression 4/4 passed at b745ec2; observed multi-row defect resolved. Write/readback and workflow verification pending (#9).
+
+- Record owner-confirmed Apply no-op (zero changes); open #14 for installed EX5 provenance verification and legitimate dashboard auto-add/write integration (#9 #13).
+
+Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, six explicit field changes previewed and applied, SYNC COMPLETE: 6/6 (per-write readback). Auto-add and default Todo observed for this issue. Post-write repeat and owner Approval initialization not yet evidenced; reopen/sub-issue/PR workflow triggers and concurrent failure paths untested. Python CI #46 at 96c6a77 success.
+
+- Add read-only installed/staged EX5 verification and nine synthetic fixture cases (#14); Windows tests pending. Record owner-confirmed post-write no-op and approval initialization (#9).
+
+- Record owner Windows synthetic artifact verification tests 9/9 PASS at e807bbc (#14); real build/install/runtime evidence pending.
+
+- Record strict Windows build 2/2 at 27bcf34 and BUG-009 summary serialization verification; actual installed hash and native runtime pending (#13 #14).
+
+- Record owner installed EX5 verification 2/2 PASS at 27bcf34; fresh native runtime pending (#14).
+
+- Record fresh native 10/10 and two successive aligned M1 bars from owner screenshot after verified install; post-run hash, input confirmation and restart tests pending (#1 #11 #14).
+
+- Record extended M1, same-bar EA restart deduplication and reconnect recovery evidence; Journal PASS owner-confirmed, raw log not inspected (#1 #11 #12).

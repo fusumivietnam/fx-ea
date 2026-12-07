@@ -1,11 +1,15 @@
-# FX-EA — V0.0
+# FX-EA — V0.1 development draft
 
-Nền tảng nghiên cứu EA đa cặp MT5/MQL5 và Python. V0.0 chỉ là hồ sơ nền tảng; chưa có EA thực thi hay kết quả kiểm định.
+Nền tảng nghiên cứu EA đa cặp MT5/MQL5 và Python. Nhánh phát triển V0.1 là nguyên mẫu quan sát, chưa được nghiệm thu; main giữ baseline V0.0. Không gửi lệnh. Xem Roadmap và Quality Gate để biết trạng thái có bằng chứng.
 
 ## Tài liệu
 - [Project master](docs/PROJECT_MASTER.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Roadmap](docs/ROADMAP.md)
+- [Roadmap — milestones and status](docs/ROADMAP.md)
+- [Project control](docs/PROJECT_CONTROL.md)
+- [Technical gap register](docs/TECHNICAL_GAP_REGISTER.md)
+- [Quality gate](docs/QUALITY_GATE.md)
+- [MQL5 build protocol](docs/MQL5_BUILD_PROTOCOL.md)
 - [Risk policy](docs/RISK_POLICY.md)
 - [Backtest protocol](docs/BACKTEST_PROTOCOL.md)
 - [Strategy specification](docs/STRATEGY_SPEC.md)
