@@ -20,3 +20,6 @@ No gap closed without evidence. Do not call V0.1 accepted.
 
 ## Local evidence (2026-12-07)
 Python 3.13.5: 10/10 existing unit tests passed after recreating the four retrieved Python files verbatim in an isolated local directory; not a Git checkout or MQL5 test. Command: `python -m unittest discover -s tests -v`. File SHA256: bar_sync.py c2659cb1052b3d03045af84adfa849ca57dd0e0cbf8073535c1e325ef80d8941; manifest.py 5fd351df789135b8b8f8b074402a6e12229630eaf119c2b2f9de67aa4eca6d90; tests/test_bar_sync.py 22d2e1a6212153f0a909c440099c65d127e567f167f747d85f7af63d456b41d9; tests/test_manifest.py 5353b2e3d5d952f703f74662b8beddd7aab4298b6b9abee0cf429ebc45a3a334.
+
+## Risk reference increment (#5) and build readiness (#13)
+Owner reports Windows MT5 and MetaEditor installed; remote execution not available in this chat. Compile and native test evidence still required. Offline central risk reference and synthetic tests added; GAP-003 remains open (no broker integration, persistence, currency exposure or margin gate). No policy limits approved by this increment.
