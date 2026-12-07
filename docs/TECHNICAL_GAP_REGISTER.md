@@ -14,7 +14,7 @@ Audit baseline: 7cc1c8c6, PR #10, issue #12, 2026-12-07. Static findings are not
 | GAP-003 | P0 | No portfolio risk, drawdown, margin, currency exposure | Open; order route disabled |
 | GAP-005 | P0 | No execution/reconciliation | Open; order route disabled |
 | GAP-006 | P1 | No replay, bounded scan or session-aware gap classification | Open |
-| GAP-008 | P1 | No MQL5 executable test evidence | Native script FxCoreTests included in successful owner-reported build wrapper; native execution and evidence pending (#13) |
+| GAP-008 | P1 | Native test evidence and traceability | 10/10 PASS in owner screenshot; exact runtime EX5 hash and revision linkage pending (#13) |
 | GAP-010 | P1 | Branch protection not verified | Owner action |
 No gap closed without evidence. Do not call V0.1 accepted.
 
@@ -36,3 +36,6 @@ At revision 94cc621, wrapper printed Compilation evidence after compiling both t
 ## Manifest review
 Owner-supplied manifest reviewed: revision 94cc62189a0bd5f827d2531d7c2005a6907e49897e51d6cc0c1af0ad8045b936, UTC 2026-12-07T15:22:58Z, MetaEditor 5.0.0.6380; ForexBots 0 errors/0 warnings (567 ms), FxCoreTests 0 errors/0 warnings (404 ms); both exit codes 1, both EX5 and log hashes reported. Native tests not_run. Hashes not independently recomputed from binaries. Raw manifest retained privately.
 | BUG-009 | P2 | Build JSON contains PowerShell provider metadata and local paths | Plain-string summary fix committed; Windows rerun pending (#13) |
+
+## Native runtime evidence
+Owner-supplied MT5 Experts screenshot reviewed, terminal-displayed 2026-12-07 22:42:14.705, FxCoreTests (EURUSD,M5): all ten named checks PASS; FXTEST SUMMARY checks=10 failures=0. Runtime output observed, exact installed EX5 hash, revision and script return code not supplied; build manifest for this run not yet linked. No trade permission inferred beyond tested FxMaySubmitOrders false.
