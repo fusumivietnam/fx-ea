@@ -4,7 +4,13 @@
 // Tester state is deliberately isolated and not persisted.
 string FxStateKey(const string scope,const string symbol,const ENUM_TIMEFRAMES tf)
 {
-   return "FXOBS1."+scope+"."+symbol+"."+IntegerToString((int)tf);
+   // Length-prefixed components avoid delimiter collisions. Reject overlong keys.
+   string server=AccountInfoString(ACCOUNT_SERVER);
+   long login=AccountInfoInteger(ACCOUNT_LOGIN);
+   if(login<=0 || StringLen(server)==0 || StringLen(scope)==0) return "";
+   return "FX2."+IntegerToString(login)+"."+IntegerToString(StringLen(server))+":"+server+
+          IntegerToString(StringLen(scope))+":"+scope+
+          IntegerToString(StringLen(symbol))+":"+symbol+"."+IntegerToString((int)tf);
 }
 bool FxStateKeyValid(const string key)
 {
