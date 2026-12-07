@@ -32,3 +32,5 @@
 - Record first native FxCoreTests runtime: 10/10 PASS, owner screenshot reviewed; exact artifact linkage pending (#13). Next: multi-symbol observation smoke.
 
 - Record initial two-symbol H1 synchronization and second-instance lock rejection from owner MT5 screenshot (#1 #11 #12 #13); runtime artifact linkage and remaining smoke tests pending.
+
+- Record checkpoint creation evidence; same-scope restart deduplication remains inconclusive (#1 #12).
