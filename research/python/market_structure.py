@@ -65,3 +65,38 @@ def classify_structure(bars: Iterable[Bar], left: int, right: int) -> tuple[Clas
         result.append(ClassifiedPivot(pivot, label))
         previous[pivot.kind] = pivot.price
     return tuple(result)
+
+
+@dataclass(frozen=True)
+class StructureBreak:
+    direction: str
+    reference: Pivot
+    event_time: int
+
+def _eligible_break(close: Decimal, high: Pivot | None, low: Pivot | None) -> Pivot | None:
+    if high is not None and low is not None and high.price <= low.price:
+        return None
+    if high is not None and close > high.price:
+        return high
+    if low is not None and close < low.price:
+        return low
+    return None
+
+def detect_structure_breaks(bars: Iterable[Bar], left: int, right: int) -> tuple[StructureBreak, ...]:
+    """Detect strict close breaks of previously confirmed, unconsumed levels."""
+    data = tuple(bars)
+    pivots = confirmed_pivots(data, left, right)
+    by_time: dict[int, list[Pivot]] = {}
+    for pivot in pivots:
+        by_time.setdefault(pivot.confirmation_time, []).append(pivot)
+    active: dict[str, Pivot] = {}
+    result = []
+    for bar in data:
+        reference = _eligible_break(bar.close, active.get("HIGH"), active.get("LOW"))
+        if reference is not None:
+            result.append(StructureBreak("UP" if reference.kind == "HIGH" else "DOWN",
+                                         reference, bar.time))
+            del active[reference.kind]
+        for pivot in by_time.get(bar.time, ()):
+            active[pivot.kind] = pivot
+    return tuple(result)
