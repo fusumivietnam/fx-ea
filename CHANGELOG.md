@@ -63,3 +63,5 @@ Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, s
 
 ## Unreleased — V0.2 offline research (#3)
 - Add immutable confirmed pivots and same-kind HH/LH/EH, HL/LL/EL classification, first markers and prefix tests. Isolated 19/19 PASS; full-suite CI pending. No runtime integration.
+
+- Add causal close-break events with consume/replace semantics and ten new fixtures (#3). Local Python 29/29 PASS, source/test blob hashes verified; full CI and MQL5 parity pending.
