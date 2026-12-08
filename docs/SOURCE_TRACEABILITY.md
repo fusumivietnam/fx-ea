@@ -30,3 +30,6 @@ For each change record source, requirement, original design, code path, fixture,
 - https://www.mql5.com/en/docs/constants/errorswarnings/warningscompile and https://www.mql5.com/en/book/basis/preprocessor/preprocessor_properties — warning 68 and version format; normalize property to 0.100 and verify with installed compiler. No release/version scope change.
 
 - Warning 68 follow-up (#13): https://www.mql5.com/en/forum/393733/page1004 (MetaQuotes administrator post 10036: major >=1); https://www.mql5.com/en/articles/385 (1.00 example). Prior 0.100 fix failed on owner compiler. Use 1.00 metadata only; verify actual compile.
+
+## Evidence parser (#15)
+Source: ForexBots.mq5 at b6a69fb, exact Print/PrintFormat strings; MT5 journal and data folder documentation linked in EVIDENCE_PIPELINE.md. Synthetic tab-separated envelope assumption requires Windows validation. CI #60/#61 47 tests passed. No raw logs copied into repository.
