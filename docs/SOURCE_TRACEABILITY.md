@@ -40,3 +40,6 @@ For each change record source, requirement, original design, code path, fixture,
 ## Structure classification (#3)
 - Python Decimal reference: https://docs.python.org/3/library/decimal.html — exact decimal representation and finite validation; classification rules are original design, not MetaQuotes strategy rules.
 - Implementation and fixtures: research/python/market_structure.py and tests/test_market_structure.py. Isolated 19/19 PASS; see MARKET_STRUCTURE_RESEARCH.md for hashes and limitations.
+
+## Causal close-break reference (#3)
+Existing source basis: MqlRates OHLC and closed-bar contract linked in MARKET_STRUCTURE_RESEARCH.md. Strict close, consume/replace and activation ordering are original design, not external strategy rules. Python module/test blob identity checked; 29/29 isolated tests passed, full CI pending.
