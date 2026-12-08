@@ -29,3 +29,6 @@ No dates or performance commitments. Proprietary implementation waits for privat
 | V0.1 acceptance | Pending quality gate, review and owner approval |
 
 Next: cold-start history test, post-run artifact verification (#14), H1 regression and remaining negative-path tests (#13, #1, #11, #12). Keep execution disabled. Reference risk work may proceed offline; minimum central risk and reconciliation gates must be validated before any order-capable strategy activation, irrespective of version numbering. Full portfolio controls remain #5. See TECHNICAL_GAP_REGISTER.md and QUALITY_GATE.md. Roadmap tracks milestones; issues track tasks; changelog records changes. Update milestones whenever evidence changes, not by estimated percentages.
+
+## V0.1 evidence tooling (#15, separate branch)
+Offline Experts aggregate parser implemented; CI #60 and #61 47/47 PASS. Windows real log validation, artifact linkage, private evidence transport and review pending. No V0.1 gate closed.
