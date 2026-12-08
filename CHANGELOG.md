@@ -60,3 +60,5 @@ Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, s
 - Record fresh native 10/10 and two successive aligned M1 bars from owner screenshot after verified install; post-run hash, input confirmation and restart tests pending (#1 #11 #14).
 
 - Record extended M1, same-bar EA restart deduplication and reconnect recovery evidence; Journal PASS owner-confirmed, raw log not inspected (#1 #11 #12).
+
+- Add offline MT5 Experts aggregate evidence parser and 18 synthetic tests (#15); CI #60 47/47 PASS. Add CI job summary preserving test exit code; CI #61 47/47 PASS. Windows integration pending.
