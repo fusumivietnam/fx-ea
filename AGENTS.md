@@ -15,3 +15,5 @@
 - Project-level instruction mirror: docs/PROJECT_INSTRUCTIONS.md. Keep it aligned with owner decisions and the technical policies; GitHub remains the authoritative work state.
 
 - Reconcile the owner-designated GitHub Projects dashboard at session start/end via the approved local CLI workflow when direct access is unavailable. Report unsynchronized changes; never overwrite owner approvals or infer Done from merge. Keep private dashboard identifiers and exports out of public commits.
+
+- Query CI by exact revision and all relevant event types (push, pull_request, workflow_dispatch, schedule as applicable); inspect actual job logs. Raw MT5 logs and private evidence must never enter public CI or commits. Aggregate reports remain private pending review.
