@@ -1,6 +1,6 @@
 import unittest
 from decimal import Decimal as D
-from market_structure import Bar, confirmed_pivots, classify_structure
+from market_structure import Bar, confirmed_pivots, classify_structure, detect_structure_breaks
 
 def bars(highs, lows=None):
     lows = lows if lows is not None else [1]*len(highs)
@@ -76,3 +76,59 @@ class ClassificationTests(unittest.TestCase):
             classify_structure([Bar(1,D(3),D(2),D(1),D(1))],1,1)
     def test_equal_low_neighbors(self):
         self.assertEqual(confirmed_pivots(bars([9]*5,[5,2,2,4,5]),2,2),())
+
+class BreakTests(unittest.TestCase):
+    @staticmethod
+    def series(rows):
+        return [Bar(i+1,D(c),D(h),D(l),D(c))
+                for i,(h,l,c) in enumerate(rows)]
+
+    def test_up(self):
+        data=self.series([(3,1,2),(5,1,3),(4,1,3),(7,2,6)])
+        e=detect_structure_breaks(data,1,1)
+        self.assertEqual([(x.direction,x.reference.center_time,x.event_time) for x in e],
+                         [("UP",2,4)])
+
+    def test_down(self):
+        data=self.series([(9,4,5),(9,2,4),(9,3,5),(8,1,1)])
+        self.assertEqual([x.direction for x in detect_structure_breaks(data,1,1)],["DOWN"])
+
+    def test_wick(self):
+        data=self.series([(3,1,2),(5,1,3),(4,1,3),(7,2,4)])
+        self.assertEqual(detect_structure_breaks(data,1,1),())
+
+    def test_equal(self):
+        data=self.series([(3,1,2),(5,1,3),(4,1,3),(7,2,5)])
+        self.assertEqual(detect_structure_breaks(data,1,1),())
+
+    def test_confirmation(self):
+        data=self.series([(3,1,2),(5,1,3),(4,1,3)])
+        self.assertEqual(detect_structure_breaks(data,1,1),())
+
+    def test_consumed(self):
+        data=self.series([(3,1,2),(5,1,3),(4,1,3),(7,1,6),(8,1,7),(9,1,8)])
+        self.assertEqual(len(detect_structure_breaks(data,1,1)),1)
+
+    def test_replacement(self):
+        data=self.series([(3,1,2),(5,1,3),(4,1,3),(6,1,4),(4,1,3),(8,1,7)])
+        e=detect_structure_breaks(data,1,1)
+        self.assertEqual([(x.reference.center_time,x.event_time) for x in e],[(4,6)])
+
+    def test_prefix(self):
+        data=self.series([(3,1,2),(5,1,3),(4,1,3),(7,1,6),(4,1,3),(8,1,8)])
+        full=detect_structure_breaks(data,1,1)
+        for n in range(len(data)+1):
+            self.assertEqual(detect_structure_breaks(data[:n],1,1),
+                             tuple(x for x in full if x.event_time<=n))
+
+    def test_invalid(self):
+        with self.assertRaises(ValueError):
+            detect_structure_breaks([Bar(1,D(3),D(2),D(1),D(1))],1,1)
+
+    def test_incoherent(self):
+        # Gap from low-priced high to high-priced low without a close above high:
+        # construct defensive state directly; ordinary valid bars may consume a level first.
+        from market_structure import Pivot, _eligible_break
+        high=Pivot("HIGH",1,2,D(4))
+        low=Pivot("LOW",2,3,D(6))
+        self.assertIsNone(_eligible_break(D(5),high,low))
