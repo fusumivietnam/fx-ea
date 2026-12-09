@@ -62,3 +62,5 @@ Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, s
 - Record extended M1, same-bar EA restart deduplication and reconnect recovery evidence; Journal PASS owner-confirmed, raw log not inspected (#1 #11 #12).
 
 - Add offline MT5 Experts aggregate evidence parser and 18 synthetic tests (#15); CI #60 47/47 PASS. Add CI job summary preserving test exit code; CI #61 47/47 PASS. Windows integration pending.
+
+- Add V2 unscoped candidate analysis and consecutive snapshot support; 9 new fixtures, CI #63 56/56 PASS. Add explicit dated offline PowerShell collector (Windows runtime pending) (#15).
