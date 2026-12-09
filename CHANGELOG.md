@@ -68,3 +68,5 @@ Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, s
 - Fix collector multiple Python application discovery; support explicit PythonPath (#15). Windows V2 Python tests and snapshot analysis observed; collector retest pending.
 
 - Record owner Windows collector regression at b10f21b: both interpreter-selection routes succeeded with matching aggregate reports; observed BUG-011 resolved (#15).
+
+Owner Windows transcript at reviewed collector revision b10f21b reports successful two-day collection and schema V2 parsing. Scoped and unscoped alignment candidates were produced; no malformed events or truncated tails reported. Aggregate diagnostics include gaps, slow cycles and lock rejection; attribution to individual sessions and configurations remains pending. No raw logs or private operational counts published. Cross-day collection positive path supported, but continuity, complete session identity, artifact linkage and runtime acceptance remain unverified. GAP-011 and issue #15 remain open. No new unit tests executed.
