@@ -112,7 +112,7 @@ class CrossDayTests(unittest.TestCase):
 class SlowStatisticsTests(unittest.TestCase):
     def test_empty_statistics(self):
         r = analyze("")
-        self.assertEqual(r["schema_version"], 3)
+        self.assertEqual(r["schema_version"], 4)
         self.assertEqual(r["slow_elapsed_ms"], {"samples":0,"min":None,"max":None,"mean_floor":None,"p95":None})
     def test_scope_and_threshold(self):
         r = analyze(row("FXSLOW elapsed_ms=2000 count=1")+row(INIT)+row("FXSLOW elapsed_ms=4001 count=1"))
@@ -134,3 +134,38 @@ class SlowStatisticsTests(unittest.TestCase):
         from mt5_evidence import analyze_snapshots
         r=analyze_snapshots([row(INIT),row("FXSLOW elapsed_ms=2500 count=1")])
         self.assertEqual(r["scoped_slow_elapsed_ms"]["samples"],1)
+
+
+PERF = "FXPERF entries=2 completed=1 early_exit=1 overruns=1 total_us=3000000 max_us=2000000 market_us=1000000 checkpoint_us=100 sync_us=200 logging_us=300"
+
+class PerformanceWindowTests(unittest.TestCase):
+    def test_window(self):
+        r=analyze(row(INIT)+row(PERF))
+        self.assertEqual(r["performance"]["entries"],2)
+        self.assertEqual(r["performance"]["windows"],1)
+        self.assertEqual(r["performance"]["max_us"],2000000)
+        self.assertEqual(r["performance"]["market_us"],1000000)
+        self.assertEqual(r["performance"]["overruns"],1)
+        self.assertEqual(r["slow_cycle_count"],0)
+    def test_multiple(self):
+        r=analyze(row(PERF)*2)
+        self.assertEqual(r["performance"]["entries"],4)
+        self.assertEqual(r["performance"]["max_us"],2000000)
+        self.assertEqual(r["performance"]["total_us"],6000000)
+    def test_no_windows(self):
+        r=analyze(row(INIT))
+        self.assertEqual(r["performance"]["windows"],0)
+        self.assertIsNone(r["performance"]["max_us"])
+    def test_invalid_windows(self):
+        for bad in [PERF.replace("entries=2","entries=61"),PERF.replace("completed=1","completed=2"),
+                    PERF.replace("overruns=1","overruns=0"),PERF.replace("market_us=1000000","market_us=3000000"),
+                    PERF.replace("max_us=2000000","max_us=4000000"),
+                    PERF.replace("total_us=3000000","total_us=18446744073709551616"),
+                    PERF.replace("overruns=1","overruns=2"),PERF+" secret=1"]:
+            with self.subTest(bad=bad):
+                r=analyze(row(bad))
+                self.assertEqual(r["malformed_event_count"],1)
+                self.assertEqual(r["performance"]["windows"],0)
+    def test_foreign_source(self):
+        r=analyze(row(PERF,"OtherEA (X,H1)"))
+        self.assertEqual(r["performance"]["entries"],0)
