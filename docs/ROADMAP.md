@@ -50,3 +50,5 @@ V4 implementation: native test design at 41e31c3 (six new checks, not run), fixe
 V4 Windows Python 67/67 PASS and strict two-target MQL5 build at f3d38b8 supported. Native validation, baseline post-run verification and installed V4 verification pending.
 
 Baseline post-run disk SHA256 2/2 match supported by owner Windows transcript; original manifest not located, runtime identity remains unverified. Next: backup baseline, verify V4 staged/installed artifacts and native tests.
+
+Owner Windows transcript confirms baseline EX5 backup outside repository and temporary directory, both backup hashes matching previously recorded baseline revision 27bcf34. V4 build evidence copied to persistent local storage, manifest present, both staged EX5 hashes match recorded f3d38b8 build values. Terminal process not found in supplied check. Installation and full V4 artifact verification pending; no runtime identity or release approval inferred. Local paths withheld.
