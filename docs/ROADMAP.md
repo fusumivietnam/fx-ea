@@ -38,3 +38,5 @@ Evidence tooling #15: V1 Windows unit tests and real log parsing supported by ow
 Evidence tooling: Windows V2 56/56 tests and real snapshot analysis observed. Collector multi-Python discovery defect fixed in source; Windows retest pending (#15).
 
 Collector Windows regression: explicit and default Python selection both succeeded at b10f21b; observed BUG-011 resolved. Cross-day real-log analysis and GAP-011 remain open (#15).
+
+Owner Windows transcript at reviewed collector revision b10f21b reports successful two-day collection and schema V2 parsing. Scoped and unscoped alignment candidates were produced; no malformed events or truncated tails reported. Aggregate diagnostics include gaps, slow cycles and lock rejection; attribution to individual sessions and configurations remains pending. No raw logs or private operational counts published. Cross-day collection positive path supported, but continuity, complete session identity, artifact linkage and runtime acceptance remain unverified. GAP-011 and issue #15 remain open. No new unit tests executed.
