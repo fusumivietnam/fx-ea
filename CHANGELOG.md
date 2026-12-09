@@ -66,3 +66,5 @@ Owner Windows CLI transcript at b745ec2 confirms Issue #14 appeared with Todo, s
 - Add V2 unscoped candidate analysis and consecutive snapshot support; 9 new fixtures, CI #63 56/56 PASS. Add explicit dated offline PowerShell collector (Windows runtime pending) (#15).
 
 - Fix collector multiple Python application discovery; support explicit PythonPath (#15). Windows V2 Python tests and snapshot analysis observed; collector retest pending.
+
+- Record owner Windows collector regression at b10f21b: both interpreter-selection routes succeeded with matching aggregate reports; observed BUG-011 resolved (#15).
