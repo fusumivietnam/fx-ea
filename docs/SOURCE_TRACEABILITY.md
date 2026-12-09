@@ -33,3 +33,5 @@ For each change record source, requirement, original design, code path, fixture,
 
 ## Evidence parser (#15)
 Source: ForexBots.mq5 at b6a69fb, exact Print/PrintFormat strings; MT5 journal and data folder documentation linked in EVIDENCE_PIPELINE.md. Synthetic tab-separated envelope assumption requires Windows validation. CI #60/#61 47 tests passed. No raw logs copied into repository.
+
+V2 (#15): cross-day session continuity and unscoped candidate rules are original design, not MT5 guarantees. CI #63 exact source verified 56/56; collection helper uses explicit date selection, no proof of atomic copy or session identity. Windows V2 evidence pending.
