@@ -3,12 +3,21 @@
 param(
     [Parameter(Mandatory=$true)][string]$TerminalDataDirectory,
     [Parameter(Mandatory=$true)][ValidatePattern('^\d{8}$')][string]$Date,
-    [ValidateRange(1,7)][int]$Days = 1
+    [ValidateRange(1,7)][int]$Days = 1,
+    [string]$PythonPath
 )
 $ErrorActionPreference = 'Stop'
 $parser = Join-Path $PSScriptRoot '..\research\python\mt5_evidence.py'
 if (-not (Test-Path -LiteralPath $parser -PathType Leaf)) { throw 'Evidence parser missing; restore reviewed checkout.' }
-$python = Get-Command python -CommandType Application -ErrorAction Stop
+if ($PythonPath) {
+    $exe = Get-Item -LiteralPath $PythonPath -ErrorAction Stop
+    if ($exe.PSIsContainer -or $exe.Extension -ne '.exe') { throw 'PythonPath must identify an executable file.' }
+    $python = $exe.FullName
+} else {
+    $command = Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    $python = $command.Source
+}
+if (-not $python -or -not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Python executable not found.' }
 $end = [datetime]::ParseExact($Date,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture)
 $logs = Join-Path $TerminalDataDirectory 'MQL5\Logs'
 $files = @()
@@ -37,7 +46,7 @@ try {
     $arguments = @($parser)
     if ($Days -gt 1) { $arguments += '--consecutive' }
     $arguments += $snapshots
-    & $python.Source @arguments
+    & $python @arguments
     if ($LASTEXITCODE -ne 0) { throw 'Evidence parser rejected input.' }
 }
 finally {
