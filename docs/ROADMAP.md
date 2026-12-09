@@ -36,3 +36,5 @@ Offline Experts aggregate parser implemented; CI #60 and #61 47/47 PASS. Windows
 Evidence tooling #15: V1 Windows unit tests and real log parsing supported by owner transcript; V2 56/56 CI PASS at 8013426. Dated collector implemented, pending Windows validation. Private transport and EX5 linkage remain open; no acceptance change.
 
 Evidence tooling: Windows V2 56/56 tests and real snapshot analysis observed. Collector multi-Python discovery defect fixed in source; Windows retest pending (#15).
+
+Collector Windows regression: explicit and default Python selection both succeeded at b10f21b; observed BUG-011 resolved. Cross-day real-log analysis and GAP-011 remain open (#15).
