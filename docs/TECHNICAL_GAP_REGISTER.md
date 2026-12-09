@@ -68,3 +68,5 @@ BUG-008 / #11 #15: Owner Windows transcript at 2f5ee7e confirms schema V3 two-da
 BUG-008 / GAP-011: V4 telemetry and parser implemented; Python CI #67 67/67 PASS at 5727abd. Native build, native tests, overhead/parity and real telemetry evidence pending. GAP-008 remains open; no loaded runtime identity established.
 
 V4 strict Windows compile and Python regression supported by owner transcript at f3d38b8; BUG-008, GAP-008 and GAP-011 remain open pending native runtime and provenance.
+
+GAP-008 (#14): Owner Windows transcript confirms terminal64 process not found and both installed EX5 SHA256 comparisons against previously recorded build revision 27bcf34 returned True after the observation run. Post-run disk hash match 2/2 supported; original build manifest not located in searched temporary directories. Full archive/compiler-log/staged verification could not be repeated. Loaded runtime identity and native script return code remain unverified; GAP-008 remains open. Preserve old binaries and evidence before any V4 replacement.
