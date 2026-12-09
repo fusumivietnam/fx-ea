@@ -57,3 +57,53 @@ class EvidenceTests(unittest.TestCase):
     def test_repeat_sync(self):
         r=analyze(row(INIT)+row(OBS)+row(SYNC)*2)
         self.assertEqual((r["complete_alignment_candidates"],r["repeated_sync_count"]),(1,1))
+
+class CrossDayTests(unittest.TestCase):
+    def test_unscoped_day(self):
+        text = ""
+        for hour in range(24):
+            stamp = "2026.12.09 %02d:00" % hour
+            text += row(OBS.replace("2026.12.07 20:00",stamp))
+            text += row(OBS.replace("2026.12.07 20:00",stamp).replace("EURUSD","GBPUSD"))
+            text += row(SYNC.replace("2026.12.07 20:00",stamp).replace("symbols=1","symbols=2"))
+        r = analyze(text)
+        self.assertEqual((r["unscoped_alignment_candidates"],r["complete_alignment_candidates"],r["unscoped_observations"]),(24,0,48))
+        self.assertEqual(r["release_gate"],"INCONCLUSIVE")
+    def test_cross_file_init(self):
+        from mt5_evidence import analyze_snapshots
+        r = analyze_snapshots([row(INIT),row(OBS)+row(SYNC)])
+        self.assertEqual((r["session_count"],r["complete_alignment_candidates"],r["snapshot_count"]),(1,1,2))
+    def test_unscoped_duplicate(self):
+        r=analyze(row(OBS)*2+row(SYNC)*2)
+        self.assertEqual((r["unscoped_duplicate_candidates"],r["unscoped_repeated_sync_candidates"],r["unscoped_alignment_candidates"]),(1,1,1))
+    def test_reset(self):
+        r=analyze(row(OBS)+row(INIT)+row(SYNC))
+        self.assertEqual(r["complete_alignment_candidates"],0)
+    def test_fault_reset(self):
+        r=analyze(row(OBS)+row("FXSTATE checkpoint failure; observation stopped")+row(SYNC))
+        self.assertEqual(r["unscoped_alignment_candidates"],0)
+    def test_source_isolation(self):
+        r=analyze(row(OBS)+row(SYNC,"ForexBots (GBPUSD,H1)"))
+        self.assertEqual(r["unscoped_alignment_candidates"],0)
+    def test_tail_boundary(self):
+        from mt5_evidence import analyze_snapshots
+        r=analyze_snapshots([row(INIT)+row(OBS).rstrip("\n"),row(SYNC)])
+        self.assertEqual((r["truncated_tail_count"],r["complete_alignment_candidates"]),(1,0))
+    def test_no_retroactive_match(self):
+        r=analyze(row(SYNC)+row(OBS)+row(SYNC))
+        self.assertEqual(r["unscoped_alignment_candidates"],0)
+    def test_cli_inputs(self):
+        from mt5_evidence import read_snapshots
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as folder:
+            p=Path(folder)/"one.log"
+            p.write_bytes(b"")
+            with self.assertRaises(ValueError):
+                read_snapshots([p])
+            p.write_bytes(row(INIT).encode())
+            with self.assertRaises(ValueError):
+                read_snapshots([p,p])
+            self.assertEqual(read_snapshots([p]),[row(INIT)])
+            with self.assertRaises(ValueError):
+                read_snapshots([p],limit=1)
