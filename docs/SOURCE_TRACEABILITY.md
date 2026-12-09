@@ -37,3 +37,5 @@ Source: ForexBots.mq5 at b6a69fb, exact Print/PrintFormat strings; MT5 journal a
 V2 (#15): cross-day session continuity and unscoped candidate rules are original design, not MT5 guarantees. CI #63 exact source verified 56/56; collection helper uses explicit date selection, no proof of atomic copy or session identity. Windows V2 evidence pending.
 
 Collector executable resolution (#15): https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/get-command and https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_command_precedence . Select one application or explicit executable; regression on owner Windows pending.
+
+V3 (#15): ForexBots.mq5 at b6a69fb, GetTickCount64 delta and FXSLOW threshold; original nearest-rank and integer mean design, CI #65 62/62. No complete timer sampling.
