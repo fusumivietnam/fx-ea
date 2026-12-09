@@ -8,3 +8,5 @@ Owner Experts screenshot 2026-12-08 terminal display: fresh FxCoreTests at 01:01
 
 ## Post-run baseline disk hash evidence
 Owner Windows transcript confirms terminal64 process not found and both installed EX5 SHA256 comparisons against previously recorded build revision 27bcf34 returned True after the observation run. Post-run disk hash match 2/2 supported; original build manifest not located in searched temporary directories. Full archive/compiler-log/staged verification could not be repeated. Loaded runtime identity and native script return code remain unverified; GAP-008 remains open. Preserve old binaries and evidence before any V4 replacement.
+
+Owner Windows transcript confirms baseline EX5 backup outside repository and temporary directory, both backup hashes matching previously recorded baseline revision 27bcf34. V4 build evidence copied to persistent local storage, manifest present, both staged EX5 hashes match recorded f3d38b8 build values. Terminal process not found in supplied check. Installation and full V4 artifact verification pending; no runtime identity or release approval inferred. Local paths withheld.
