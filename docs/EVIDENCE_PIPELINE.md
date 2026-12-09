@@ -29,3 +29,6 @@ Source contract: ForexBots.mq5 at b6a69fb measures GetTickCount64 elapsed millis
 
 ## V3 implementation evidence
 V3 slow-event performance statistics implemented at 317e694, six synthetic tests at 56de00f. Push CI #65 run 48362514457 job 148512616809, exact revision CPython 3.11.18, 62 tests in 0.076s OK; actual job logs inspected. Statistics are conditional on emitted FXSLOW events, not the full timer distribution. Scoped/unscoped grouping is based on observed INIT, not verified identity. Windows V3 validation pending. Reuse existing #14 post-run verifier; no actual post-run hash check or loaded binary identity verified. No MQL5 or risk changes.
+
+## Windows V3 integration evidence
+Owner Windows transcript at 2f5ee7e confirms schema V3 two-day collector success; scoped slow-event statistics populated and prior V2 aggregate counters consistent. Actual duration values and operational counts retained privately. Workload BUG-008 remains open: threshold exceedance supported, attribution and total cycle denominator absent. Official OnTimer/EventSetTimer documentation confirms timer events are not queued while pending or processing; CopyRates may wait for history readiness until timeout. MarketData is a hypothesis, not confirmed root cause. Windows 62-test regression not supplied; post-run EX5 verification pending.
