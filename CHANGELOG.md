@@ -74,3 +74,5 @@ Owner Windows transcript at reviewed collector revision b10f21b reports successf
 - Add schema V3 slow-event duration statistics and six regression fixtures; CI #65 62/62 PASS. Windows validation and post-run EX5 verification pending (#15 #14).
 
 - Record owner Windows V3 real-log performance analysis; workload attribution remains open (#11 #15).
+
+- Add opt-in MQL5 performance accumulator, six native checks, FXPERF schema and five Python regression tests (#11 #15); CI #67 67/67 PASS. Native build and runtime pending.
