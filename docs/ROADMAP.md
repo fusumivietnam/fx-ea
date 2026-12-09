@@ -34,3 +34,5 @@ Next: cold-start history test, post-run artifact verification (#14), H1 regressi
 Offline Experts aggregate parser implemented; CI #60 and #61 47/47 PASS. Windows real log validation, artifact linkage, private evidence transport and review pending. No V0.1 gate closed.
 
 Evidence tooling #15: V1 Windows unit tests and real log parsing supported by owner transcript; V2 56/56 CI PASS at 8013426. Dated collector implemented, pending Windows validation. Private transport and EX5 linkage remain open; no acceptance change.
+
+Evidence tooling: Windows V2 56/56 tests and real snapshot analysis observed. Collector multi-Python discovery defect fixed in source; Windows retest pending (#15).
