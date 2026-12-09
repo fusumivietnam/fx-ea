@@ -76,3 +76,5 @@ Owner Windows transcript at reviewed collector revision b10f21b reports successf
 - Record owner Windows V3 real-log performance analysis; workload attribution remains open (#11 #15).
 
 - Add opt-in MQL5 performance accumulator, six native checks, FXPERF schema and five Python regression tests (#11 #15); CI #67 67/67 PASS. Native build and runtime pending.
+
+- Record owner Windows V4 regression 67/67 and strict two-target build, zero errors/warnings at f3d38b8; native tests not run (#11 #13 #15).
