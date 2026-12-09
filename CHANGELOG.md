@@ -80,3 +80,5 @@ Owner Windows transcript at reviewed collector revision b10f21b reports successf
 - Record owner Windows V4 regression 67/67 and strict two-target build, zero errors/warnings at f3d38b8; native tests not run (#11 #13 #15).
 
 - Record baseline post-run installed EX5 hash match 2/2 at 27bcf34; original manifest not located, GAP-008 remains open (#14).
+
+Owner Windows transcript confirms baseline EX5 backup outside repository and temporary directory, both backup hashes matching previously recorded baseline revision 27bcf34. V4 build evidence copied to persistent local storage, manifest present, both staged EX5 hashes match recorded f3d38b8 build values. Terminal process not found in supplied check. Installation and full V4 artifact verification pending; no runtime identity or release approval inferred. Local paths withheld.
