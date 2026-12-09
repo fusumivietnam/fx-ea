@@ -41,3 +41,5 @@ Collector executable resolution (#15): https://learn.microsoft.com/en-us/powersh
 V3 (#15): ForexBots.mq5 at b6a69fb, GetTickCount64 delta and FXSLOW threshold; original nearest-rank and integer mean design, CI #65 62/62. No complete timer sampling.
 
 Workload follow-up: https://www.mql5.com/en/docs/event_handlers/ontimer and https://www.mql5.com/en/docs/eventfunctions/eventsettimer (pending/processing timer events not queued); https://www.mql5.com/en/docs/series/copyrates (EA history readiness and timeout); https://www.mql5.com/en/docs/common/getmicrosecondcount (elapsed microseconds since program start). Proposed independent instrumentation: count all handler entries and outcomes, aggregate durations and phase timings; distinguish measured duration from queue latency, never infer skipped event count. Validate instrumentation overhead and unchanged observation behavior before acceptance.
+
+V4 (#11 #15): original opt-in fixed-window instrumentation using GetMicrosecondCount, EventSetTimer and existing ForexBots observation body. See PERFORMANCE_TELEMETRY.md. Python CI #67 67/67; native validation pending.
