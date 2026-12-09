@@ -107,3 +107,30 @@ class CrossDayTests(unittest.TestCase):
             self.assertEqual(read_snapshots([p]),[row(INIT)])
             with self.assertRaises(ValueError):
                 read_snapshots([p],limit=1)
+
+
+class SlowStatisticsTests(unittest.TestCase):
+    def test_empty_statistics(self):
+        r = analyze("")
+        self.assertEqual(r["schema_version"], 3)
+        self.assertEqual(r["slow_elapsed_ms"], {"samples":0,"min":None,"max":None,"mean_floor":None,"p95":None})
+    def test_scope_and_threshold(self):
+        r = analyze(row("FXSLOW elapsed_ms=2000 count=1")+row(INIT)+row("FXSLOW elapsed_ms=4001 count=1"))
+        self.assertEqual(r["slow_elapsed_ms"], {"samples":2,"min":2000,"max":4001,"mean_floor":3000,"p95":4001})
+        self.assertEqual(r["scoped_slow_elapsed_ms"]["min"],4001)
+        self.assertEqual(r["unscoped_slow_elapsed_ms"]["min"],2000)
+    def test_nearest_rank(self):
+        r=analyze("".join(row("FXSLOW elapsed_ms=%d count=%d"%(2000+i,i+1)) for i in range(20)))
+        self.assertEqual(r["slow_elapsed_ms"]["p95"],2018)
+    def test_invalid_bounds(self):
+        r=analyze("".join(row("FXSLOW elapsed_ms=%s count=%s"%pair) for pair in [(1999,1),(2000,0),(2**64,1),(2000,2**64)]))
+        self.assertEqual(r["malformed_event_count"],4)
+        self.assertEqual(r["slow_elapsed_ms"]["samples"],0)
+    def test_fault_boundary(self):
+        r=analyze(row(INIT)+row("FXSLOW elapsed_ms=2000 count=1")+row("FXSTATE checkpoint failure; observation stopped")+row("FXSLOW elapsed_ms=3000 count=2"))
+        self.assertEqual(r["scoped_slow_elapsed_ms"]["samples"],1)
+        self.assertEqual(r["unscoped_slow_elapsed_ms"]["samples"],1)
+    def test_cross_day_statistics(self):
+        from mt5_evidence import analyze_snapshots
+        r=analyze_snapshots([row(INIT),row("FXSLOW elapsed_ms=2500 count=1")])
+        self.assertEqual(r["scoped_slow_elapsed_ms"]["samples"],1)
