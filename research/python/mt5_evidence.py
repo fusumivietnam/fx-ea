@@ -40,13 +40,26 @@ def _time(value: str) -> datetime:
     return datetime.strptime(value, "%Y.%m.%d %H:%M")
 
 def analyze(text: str) -> dict:
-    counts = dict.fromkeys(COUNTS, 0)
+    return analyze_snapshots([text])
+
+def analyze_snapshots(snapshots) -> dict:
+    """Ordered, nonoverlapping snapshots from one operator-selected terminal."""
+    counts = dict.fromkeys(COUNTS + ("unscoped_alignment_candidates",
+                           "unscoped_duplicate_candidates",
+                           "unscoped_repeated_sync_candidates"), 0)
     sessions = {}
-    lines = text.splitlines()
-    if text and not text.endswith(("\n", "\r")):
-        counts["truncated_tail_count"] = 1
-        lines.pop()
-    for line in lines:
+    unscoped = {}
+    snapshot_count = 0
+    def complete_lines():
+        nonlocal snapshot_count
+        for text in snapshots:
+            snapshot_count += 1
+            lines = text.splitlines()
+            if text and not text.endswith(("\n", "\r")):
+                counts["truncated_tail_count"] += 1
+                lines.pop()
+            yield from lines
+    for line in complete_lines():
         fields = line.split("\t", 4)
         if len(fields) != 5 or not SOURCE.fullmatch(fields[3]):
             counts["ignored_line_count"] += 1
@@ -55,28 +68,32 @@ def analyze(text: str) -> dict:
         if message == INIT:
             counts["session_count"] += 1
             sessions[source] = ({}, set())
+            unscoped.pop(source, None)
             continue
         if message in FAULTS:
             counts["state_fault_count"] += 1
             sessions.pop(source, None)
+            unscoped.pop(source, None)
             continue
         if message == "FXSTATE exclusive observation lock unavailable":
             counts["lock_rejection_count"] += 1
             continue
         state = sessions.get(source)
+        scoped = state is not None
         try:
             if m := OBS.fullmatch(message):
                 symbol, stamp = m.groups()
                 _time(stamp)
                 counts["observation_count"] += 1
-                if state is None:
+                if not scoped:
                     counts["unscoped_observations"] += 1
-                else:
-                    observed, _ = state
-                    symbols = observed.setdefault(stamp, set())
-                    if symbol in symbols:
-                        counts["duplicate_observations"] += 1
-                    symbols.add(symbol)
+                    state = unscoped.setdefault(source, ({}, set()))
+                observed, _ = state
+                symbols = observed.setdefault(stamp, set())
+                if symbol in symbols:
+                    key = "duplicate_observations" if scoped else "unscoped_duplicate_candidates"
+                    counts[key] += 1
+                symbols.add(symbol)
             elif m := SYNC.fullmatch(message):
                 stamp, expected = m.groups()
                 _time(stamp)
@@ -84,17 +101,19 @@ def analyze(text: str) -> dict:
                 if not 1 <= n <= 32:
                     raise ValueError
                 counts["synchronization_count"] += 1
-                if state is None:
+                if not scoped:
                     counts["incomplete_alignment_count"] += 1
-                else:
-                    observed, synced = state
-                    if stamp in synced:
-                        counts["repeated_sync_count"] += 1
-                    elif len(observed.get(stamp, ())) == n:
-                        counts["complete_alignment_candidates"] += 1
-                    else:
-                        counts["incomplete_alignment_count"] += 1
-                    synced.add(stamp)
+                    state = unscoped.setdefault(source, ({}, set()))
+                observed, synced = state
+                if stamp in synced:
+                    key = "repeated_sync_count" if scoped else "unscoped_repeated_sync_candidates"
+                    counts[key] += 1
+                elif len(observed.get(stamp, ())) == n:
+                    key = "complete_alignment_candidates" if scoped else "unscoped_alignment_candidates"
+                    counts[key] += 1
+                elif scoped:
+                    counts["incomplete_alignment_count"] += 1
+                synced.add(stamp)
             elif m := GAP.fullmatch(message):
                 _, previous, latest = m.groups()
                 if _time(latest) <= _time(previous):
@@ -111,17 +130,38 @@ def analyze(text: str) -> dict:
                 counts["ignored_line_count"] += 1
         except ValueError:
             counts["malformed_event_count"] += 1
-    return {"schema_version": 1, **counts, "artifact_linkage": "UNVERIFIED",
+    return {"schema_version": 2, "snapshot_count": snapshot_count, **counts, "artifact_linkage": "UNVERIFIED",
             "release_gate": "INCONCLUSIVE"}
 
+def read_snapshots(paths, limit=LIMIT):
+    if not 1 <= len(paths) <= 7:
+        raise ValueError("invalid snapshot count")
+    seen = set()
+    texts = []
+    remaining = limit
+    for path in paths:
+        resolved = path.resolve(strict=True)
+        if resolved in seen or not resolved.is_file():
+            raise ValueError("duplicate or invalid snapshot")
+        seen.add(resolved)
+        with resolved.open("rb") as stream:
+            raw = stream.read(remaining+1)
+        if not raw:
+            raise ValueError("empty snapshot")
+        texts.append(decode_snapshot(raw, remaining))
+        remaining -= len(raw)
+    return texts
+
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Analyze one private Experts snapshot offline")
-    parser.add_argument("snapshot", type=Path)
+    parser = argparse.ArgumentParser(description="Analyze ordered private Experts snapshots from one terminal")
+    parser.add_argument("snapshot", nargs="+", type=Path)
+    parser.add_argument("--consecutive", action="store_true",
+                        help="assert ordered consecutive nonoverlapping snapshots")
     args = parser.parse_args(argv)
     try:
-        with args.snapshot.open("rb") as stream:
-            raw = stream.read(LIMIT+1)
-        report = analyze(decode_snapshot(raw))
+        if len(args.snapshot) > 1 and not args.consecutive:
+            raise ValueError("multi-file continuity assertion required")
+        report = analyze_snapshots(read_snapshots(args.snapshot))
     except (OSError, ValueError):
         print("Evidence input rejected; inspect snapshot locally.", file=sys.stderr)
         return 2
