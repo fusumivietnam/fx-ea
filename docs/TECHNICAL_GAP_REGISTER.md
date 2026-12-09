@@ -66,3 +66,5 @@ V3 (#15): conditional FXSLOW statistics implemented, 62/62 CI PASS at 317e694. G
 BUG-008 / #11 #15: Owner Windows transcript at 2f5ee7e confirms schema V3 two-day collector success; scoped slow-event statistics populated and prior V2 aggregate counters consistent. Actual duration values and operational counts retained privately. Workload BUG-008 remains open: threshold exceedance supported, attribution and total cycle denominator absent. Official OnTimer/EventSetTimer documentation confirms timer events are not queued while pending or processing; CopyRates may wait for history readiness until timeout. MarketData is a hypothesis, not confirmed root cause. Windows 62-test regression not supplied; post-run EX5 verification pending.
 
 BUG-008 / GAP-011: V4 telemetry and parser implemented; Python CI #67 67/67 PASS at 5727abd. Native build, native tests, overhead/parity and real telemetry evidence pending. GAP-008 remains open; no loaded runtime identity established.
+
+V4 strict Windows compile and Python regression supported by owner transcript at f3d38b8; BUG-008, GAP-008 and GAP-011 remain open pending native runtime and provenance.
