@@ -39,6 +39,15 @@ def decode_snapshot(raw: bytes, limit: int = LIMIT) -> str:
 def _time(value: str) -> datetime:
     return datetime.strptime(value, "%Y.%m.%d %H:%M")
 
+def _slow_statistics(values: list[int]) -> dict:
+    """Nearest-rank P95 and floor mean of emitted slow events, not all cycles."""
+    n = len(values)
+    if not n:
+        return dict(samples=0, min=None, max=None, mean_floor=None, p95=None)
+    ordered = sorted(values)
+    return dict(samples=n, min=ordered[0], max=ordered[-1],
+                mean_floor=sum(ordered)//n, p95=ordered[(95*n+99)//100-1])
+
 def analyze(text: str) -> dict:
     return analyze_snapshots([text])
 
@@ -50,6 +59,8 @@ def analyze_snapshots(snapshots) -> dict:
     sessions = {}
     unscoped = {}
     snapshot_count = 0
+    scoped_slow = []
+    unscoped_slow = []
     def complete_lines():
         nonlocal snapshot_count
         for text in snapshots:
@@ -121,16 +132,21 @@ def analyze_snapshots(snapshots) -> dict:
                 counts["gap_count"] += 1
             elif m := SLOW.fullmatch(message):
                 elapsed, count = map(int, m.groups())
-                if elapsed < 2000 or count < 1:
+                if not 2000 <= elapsed < 2**64 or not 1 <= count < 2**64:
                     raise ValueError
                 counts["slow_cycle_count"] += 1
+                (scoped_slow if scoped else unscoped_slow).append(elapsed)
             elif message.startswith(("FXOBS", "FXSYNC", "FXGAP", "FXSLOW", "FXSTATE", "FX-EA")):
                 counts["malformed_event_count"] += 1
             else:
                 counts["ignored_line_count"] += 1
         except ValueError:
             counts["malformed_event_count"] += 1
-    return {"schema_version": 2, "snapshot_count": snapshot_count, **counts, "artifact_linkage": "UNVERIFIED",
+    return {"schema_version": 3, "snapshot_count": snapshot_count, **counts,
+            "slow_elapsed_ms": _slow_statistics(scoped_slow + unscoped_slow),
+            "scoped_slow_elapsed_ms": _slow_statistics(scoped_slow),
+            "unscoped_slow_elapsed_ms": _slow_statistics(unscoped_slow),
+            "artifact_linkage": "UNVERIFIED",
             "release_gate": "INCONCLUSIVE"}
 
 def read_snapshots(paths, limit=LIMIT):
