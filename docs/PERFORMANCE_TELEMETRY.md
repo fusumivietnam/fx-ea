@@ -7,3 +7,5 @@ Exact FXPERF field order: entries completed early_exit overruns total_us max_us 
 
 ## Windows V4 compile evidence
 Owner Windows transcript at f3d38b8 confirms Python regression 67/67 in 0.047s and strict isolated MetaEditor build of both targets, build UTC 2026-12-09T17:55:28.6249216Z, compiler 5.0.0.6380, both summaries 0 errors/0 warnings, exit code 1, fresh nonempty staged EX5. ForexBots 745 ms, FxCoreTests 416 ms. Manifest native_tests=not_run. Owner-reported manifest and directory listing reviewed; independent hash recomputation, installed verification, baseline post-run verification, native 16 checks, OFF/ON parity and real FXPERF remain pending. No installation or acceptance inferred.
+
+Baseline post-run hash match 2/2 owner-confirmed. Original manifest unavailable in searched location; preserve baseline binaries before V4 installation. Verify staged and installed V4 against exact build manifest; no native acceptance inferred.
