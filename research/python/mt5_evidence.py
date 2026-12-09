@@ -14,6 +14,9 @@ OBS = re.compile(r"FXOBS symbol=([^\s]{1,64}) bar="+STAMP+r" spread_points=\d{1,
 SYNC = re.compile(r"FXSYNC bar="+STAMP+r" symbols=(\d{1,2})")
 GAP = re.compile(r"FXGAP symbol=([^\s]{1,64}) previous="+STAMP+r" latest="+STAMP+r" \(session gap or missed observation\)")
 SLOW = re.compile(r"FXSLOW elapsed_ms=(\d{1,20}) count=(\d{1,20})")
+PERF_FIELDS = ("entries", "completed", "early_exit", "overruns", "total_us",
+               "max_us", "market_us", "checkpoint_us", "sync_us", "logging_us")
+PERF = re.compile("FXPERF " + " ".join(k + r"=(\d{1,20})" for k in PERF_FIELDS))
 INIT = "FX-EA observation only; orders disabled"
 FAULTS = {"FXSTATE checkpoint failure; observation stopped",
           "FXSTATE account context changed; observation stopped"}
@@ -48,6 +51,26 @@ def _slow_statistics(values: list[int]) -> dict:
     return dict(samples=n, min=ordered[0], max=ordered[-1],
                 mean_floor=sum(ordered)//n, p95=ordered[(95*n+99)//100-1])
 
+def _add_performance(target: dict, values) -> None:
+    row = dict(zip(PERF_FIELDS, map(int, values)))
+    n, done, early, over, total, maximum, market, checkpoint, sync, logging = row.values()
+    threshold = 2_000_000
+    if (any(v >= 2**64 for v in row.values()) or not 1 <= n <= 60
+            or done + early != n or over > n
+            or not maximum <= total <= n * maximum
+            or sum((market, checkpoint, sync, logging)) > total
+            or (over == 0 and maximum >= threshold)
+            or (over > 0 and maximum < threshold)
+            or (over > 0 and total < maximum + (over - 1) * threshold)
+            or total > over * maximum + (n - over) * min(maximum, threshold - 1)):
+        raise ValueError("invalid performance window")
+    target["windows"] += 1
+    for key, value in row.items():
+        if key == "max_us":
+            target[key] = max(target[key] or 0, value)
+        else:
+            target[key] += value
+
 def analyze(text: str) -> dict:
     return analyze_snapshots([text])
 
@@ -59,6 +82,8 @@ def analyze_snapshots(snapshots) -> dict:
     sessions = {}
     unscoped = {}
     snapshot_count = 0
+    performance = dict.fromkeys(PERF_FIELDS, 0)
+    performance.update(windows=0, max_us=None)
     scoped_slow = []
     unscoped_slow = []
     def complete_lines():
@@ -136,13 +161,15 @@ def analyze_snapshots(snapshots) -> dict:
                     raise ValueError
                 counts["slow_cycle_count"] += 1
                 (scoped_slow if scoped else unscoped_slow).append(elapsed)
-            elif message.startswith(("FXOBS", "FXSYNC", "FXGAP", "FXSLOW", "FXSTATE", "FX-EA")):
+            elif m := PERF.fullmatch(message):
+                _add_performance(performance, m.groups())
+            elif message.startswith(("FXOBS", "FXSYNC", "FXGAP", "FXSLOW", "FXPERF", "FXSTATE", "FX-EA")):
                 counts["malformed_event_count"] += 1
             else:
                 counts["ignored_line_count"] += 1
         except ValueError:
             counts["malformed_event_count"] += 1
-    return {"schema_version": 3, "snapshot_count": snapshot_count, **counts,
+    return {"schema_version": 4, "performance": performance, "snapshot_count": snapshot_count, **counts,
             "slow_elapsed_ms": _slow_statistics(scoped_slow + unscoped_slow),
             "scoped_slow_elapsed_ms": _slow_statistics(scoped_slow),
             "unscoped_slow_elapsed_ms": _slow_statistics(unscoped_slow),
