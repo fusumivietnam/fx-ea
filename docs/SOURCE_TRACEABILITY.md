@@ -45,3 +45,5 @@ Workload follow-up: https://www.mql5.com/en/docs/event_handlers/ontimer and http
 V4 (#11 #15): original opt-in fixed-window instrumentation using GetMicrosecondCount, EventSetTimer and existing ForexBots observation body. See PERFORMANCE_TELEMETRY.md. Python CI #67 67/67; native validation pending.
 
 V5 (#15 #11): original segment/latency design from existing ForexBots PrintFormat contract and owner-observed Experts envelope; strict same-snapshot HH:mm:ss.fff clock parsing, no broker-time subtraction. CI #69 77/77 PASS. Native clock provenance and real V5 integration pending.
+
+V6 (#15 #11): original offline diagnostics derived from existing ForexBots FXGAP PrintFormat, checkpoint-before-observation and aligned-bar emission contract. Broker bar timestamp difference in minutes, not elapsed outage. Mutually exclusive prior-observation counts, not causal labels. CI #71 87/87 PASS; Windows validation pending.
