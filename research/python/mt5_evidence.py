@@ -42,8 +42,8 @@ def decode_snapshot(raw: bytes, limit: int = LIMIT) -> str:
 def _time(value: str) -> datetime:
     return datetime.strptime(value, "%Y.%m.%d %H:%M")
 
-def _slow_statistics(values: list[int]) -> dict:
-    """Nearest-rank P95 and floor mean of emitted slow events, not all cycles."""
+def _statistics(values: list[int]) -> dict:
+    """Nearest-rank P95 and floor mean of supplied integer samples."""
     n = len(values)
     if not n:
         return dict(samples=0, min=None, max=None, mean_floor=None, p95=None)
@@ -71,6 +71,18 @@ def _add_performance(target: dict, values) -> None:
         else:
             target[key] += value
 
+def _clock_ms(value: str):
+    """Strict daily log clock, not the server bar clock."""
+    if not re.fullmatch(r"[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}", value):
+        return None
+    h, m, sec, ms = map(int, re.split("[:.]", value))
+    if h >= 24 or m >= 60 or sec >= 60:
+        return None
+    return ((h * 60 + m) * 60 + sec) * 1000 + ms
+
+def _performance():
+    return dict.fromkeys(PERF_FIELDS, 0) | {"windows": 0, "max_us": None}
+
 def analyze(text: str) -> dict:
     return analyze_snapshots([text])
 
@@ -82,8 +94,42 @@ def analyze_snapshots(snapshots) -> dict:
     sessions = {}
     unscoped = {}
     snapshot_count = 0
-    performance = dict.fromkeys(PERF_FIELDS, 0)
-    performance.update(windows=0, max_us=None)
+    performance = _performance()
+    segments = []
+    active = {}
+    scoped_latency = []
+    unscoped_latency = []
+    unavailable = 0
+
+    def segment(source, scoped=False):
+        if source not in active:
+            report = dict.fromkeys(("observation_count", "synchronization_count",
+                "alignment_candidates", "duplicate_candidates", "repeated_sync_candidates",
+                "gap_count", "slow_cycle_count", "state_fault_count",
+                "latency_unavailable_candidates"), 0)
+            report.update(segment_id=len(segments)+1, scoped=scoped,
+                          performance=_performance())
+            active[source] = (report, {}, [])
+            segments.append(active[source])
+        return active[source]
+
+    def observation_clock(clocks, stamp, clock, duplicate):
+        # Track only first/last clock and file ordinal, not raw log records.
+        first, last, file, invalid = clocks.get(stamp, (clock, clock, snapshot_count, False))
+        invalid = (invalid or duplicate or file != snapshot_count or clock is None
+                   or last is None or clock < last)
+        clocks[stamp] = (first, clock, file, invalid)
+
+    def sync_latency(report, clocks, samples, stamp, clock, scoped):
+        nonlocal unavailable
+        first, last, file, invalid = clocks.get(stamp, (None, None, 0, True))
+        if invalid or file != snapshot_count or clock is None or last is None or clock < last:
+            unavailable += 1
+            report["latency_unavailable_candidates"] += 1
+            return
+        elapsed = clock - first
+        samples.append(elapsed)
+        (scoped_latency if scoped else unscoped_latency).append(elapsed)
     scoped_slow = []
     unscoped_slow = []
     def complete_lines():
@@ -105,9 +151,13 @@ def analyze_snapshots(snapshots) -> dict:
             counts["session_count"] += 1
             sessions[source] = ({}, set())
             unscoped.pop(source, None)
+            active.pop(source, None)
+            segment(source, True)
             continue
         if message in FAULTS:
             counts["state_fault_count"] += 1
+            segment(source)[0]["state_fault_count"] += 1
+            active.pop(source, None)
             sessions.pop(source, None)
             unscoped.pop(source, None)
             continue
@@ -121,12 +171,17 @@ def analyze_snapshots(snapshots) -> dict:
                 symbol, stamp = m.groups()
                 _time(stamp)
                 counts["observation_count"] += 1
+                report, clocks, _ = segment(source, scoped)
+                report["observation_count"] += 1
                 if not scoped:
                     counts["unscoped_observations"] += 1
                     state = unscoped.setdefault(source, ({}, set()))
                 observed, _ = state
                 symbols = observed.setdefault(stamp, set())
-                if symbol in symbols:
+                duplicate = symbol in symbols
+                observation_clock(clocks, stamp, _clock_ms(fields[2]), duplicate)
+                if duplicate:
+                    report["duplicate_candidates"] += 1
                     key = "duplicate_observations" if scoped else "unscoped_duplicate_candidates"
                     counts[key] += 1
                 symbols.add(symbol)
@@ -137,16 +192,21 @@ def analyze_snapshots(snapshots) -> dict:
                 if not 1 <= n <= 32:
                     raise ValueError
                 counts["synchronization_count"] += 1
+                report, clocks, samples = segment(source, scoped)
+                report["synchronization_count"] += 1
                 if not scoped:
                     counts["incomplete_alignment_count"] += 1
                     state = unscoped.setdefault(source, ({}, set()))
                 observed, synced = state
                 if stamp in synced:
+                    report["repeated_sync_candidates"] += 1
                     key = "repeated_sync_count" if scoped else "unscoped_repeated_sync_candidates"
                     counts[key] += 1
                 elif len(observed.get(stamp, ())) == n:
                     key = "complete_alignment_candidates" if scoped else "unscoped_alignment_candidates"
                     counts[key] += 1
+                    report["alignment_candidates"] += 1
+                    sync_latency(report, clocks, samples, stamp, _clock_ms(fields[2]), scoped)
                 elif scoped:
                     counts["incomplete_alignment_count"] += 1
                 synced.add(stamp)
@@ -155,24 +215,32 @@ def analyze_snapshots(snapshots) -> dict:
                 if _time(latest) <= _time(previous):
                     raise ValueError
                 counts["gap_count"] += 1
+                segment(source, scoped)[0]["gap_count"] += 1
             elif m := SLOW.fullmatch(message):
                 elapsed, count = map(int, m.groups())
                 if not 2000 <= elapsed < 2**64 or not 1 <= count < 2**64:
                     raise ValueError
                 counts["slow_cycle_count"] += 1
+                segment(source, scoped)[0]["slow_cycle_count"] += 1
                 (scoped_slow if scoped else unscoped_slow).append(elapsed)
             elif m := PERF.fullmatch(message):
                 _add_performance(performance, m.groups())
+                _add_performance(segment(source, scoped)[0]["performance"], m.groups())
             elif message.startswith(("FXOBS", "FXSYNC", "FXGAP", "FXSLOW", "FXPERF", "FXSTATE", "FX-EA")):
                 counts["malformed_event_count"] += 1
             else:
                 counts["ignored_line_count"] += 1
         except ValueError:
             counts["malformed_event_count"] += 1
-    return {"schema_version": 4, "performance": performance, "snapshot_count": snapshot_count, **counts,
-            "slow_elapsed_ms": _slow_statistics(scoped_slow + unscoped_slow),
-            "scoped_slow_elapsed_ms": _slow_statistics(scoped_slow),
-            "unscoped_slow_elapsed_ms": _slow_statistics(unscoped_slow),
+    return {"schema_version": 5, "performance": performance,
+            "segments": [report | {"sync_latency_ms": _statistics(samples)}
+                         for report, _, samples in segments],
+            "scoped_sync_latency_ms": _statistics(scoped_latency),
+            "unscoped_sync_latency_ms": _statistics(unscoped_latency),
+            "latency_unavailable_candidates": unavailable, "snapshot_count": snapshot_count, **counts,
+            "slow_elapsed_ms": _statistics(scoped_slow + unscoped_slow),
+            "scoped_slow_elapsed_ms": _statistics(scoped_slow),
+            "unscoped_slow_elapsed_ms": _statistics(unscoped_slow),
             "artifact_linkage": "UNVERIFIED",
             "release_gate": "INCONCLUSIVE"}
 
