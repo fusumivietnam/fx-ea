@@ -99,6 +99,73 @@ def _alignment_outcome(repeated: bool, observed: int, expected: int) -> str:
         return "no_observations"
     return "fewer_observations" if observed < expected else "excess_observations"
 
+NATIVE_SOURCE = re.compile(r"FxCoreTests \([^()\r\n\t]{1,128}\)")
+NATIVE_NAMES = ("aligned", "delayed", "invalid", "buy geometry", "invalid stop",
+                "sell geometry", "missing identifier", "execution disabled",
+                "empty state key", "invalid state key", "perf reset", "perf outcomes",
+                "perf threshold", "perf phase totals", "perf window ready", "perf window reset")
+NATIVE_CHECK = re.compile(r"FXTEST (PASS|FAIL) (.+)")
+NATIVE_SUMMARY = re.compile(r"FXTEST SUMMARY checks=([0-9]{1,2}) failures=([0-9]{1,2})")
+
+class NativeEvidence:
+    """Candidate runs only; no start marker, return code or binary identity."""
+    def __init__(self):
+        self.pending = {}
+        self.runs = []
+        self.malformed = 0
+
+    def consume(self, source: str, message: str) -> None:
+        if not NATIVE_SOURCE.fullmatch(source) or not message.startswith("FXTEST"):
+            return
+        state = self.pending.setdefault(source, {"names": [], "checks": 0,
+                                                "failures": 0, "malformed": 0})
+        check = NATIVE_CHECK.fullmatch(message)
+        if check and check[2] in NATIVE_NAMES:
+            state["checks"] += 1
+            state["failures"] += int(check[1] == "FAIL")
+            if len(state["names"]) < 16:
+                state["names"].append(check[2])
+            return
+        summary = NATIVE_SUMMARY.fullmatch(message)
+        if summary:
+            checks, failures = map(int, summary.groups())
+            if 1 <= checks <= 16 and 0 <= failures <= checks:
+                self.finish(source, checks, failures)
+                return
+        state["malformed"] += 1
+        self.malformed += 1
+        if message.startswith("FXTEST SUMMARY"):
+            self.finish(source)
+
+    def finish(self, source: str, checks=None, failures=None) -> None:
+        state = self.pending.pop(source)
+        observed = state["checks"]
+        names = tuple(state["names"])
+        suite = "UNKNOWN"
+        if observed == 10 and names == NATIVE_NAMES[:10]:
+            suite = "CORE_10"
+        elif observed == 16 and names == NATIVE_NAMES:
+            suite = "EXTENDED_16"
+        status = "INCONCLUSIVE"
+        if (suite != "UNKNOWN" and not state["malformed"] and checks == observed
+                and failures == state["failures"]):
+            status = "FAIL" if failures else "PASS"
+        self.runs.append(dict(run_id=len(self.runs)+1, suite=suite, status=status,
+                              observed_checks=observed, observed_failures=state["failures"],
+                              reported_checks=checks, reported_failures=failures,
+                              malformed_event_count=state["malformed"]))
+
+    def end_snapshot(self) -> None:
+        for source in list(self.pending):
+            self.finish(source)
+
+    def report(self) -> dict:
+        return dict(runs=self.runs, run_count=len(self.runs),
+                    pass_candidates=sum(r["status"] == "PASS" for r in self.runs),
+                    fail_candidates=sum(r["status"] == "FAIL" for r in self.runs),
+                    inconclusive_candidates=sum(r["status"] == "INCONCLUSIVE" for r in self.runs),
+                    malformed_event_count=self.malformed)
+
 def analyze(text: str) -> dict:
     return analyze_snapshots([text])
 
@@ -110,6 +177,7 @@ def analyze_snapshots(snapshots) -> dict:
     sessions = {}
     unscoped = {}
     snapshot_count = 0
+    native = NativeEvidence()
     performance = _performance()
     segments = []
     active = {}
@@ -163,8 +231,11 @@ def analyze_snapshots(snapshots) -> dict:
                 counts["truncated_tail_count"] += 1
                 lines.pop()
             yield from lines
+            native.end_snapshot()
     for line in complete_lines():
         fields = line.split("\t", 4)
+        if len(fields) == 5:
+            native.consume(fields[3], fields[4])
         if len(fields) != 5 or not SOURCE.fullmatch(fields[3]):
             counts["ignored_line_count"] += 1
             continue
@@ -263,7 +334,8 @@ def analyze_snapshots(snapshots) -> dict:
                 counts["ignored_line_count"] += 1
         except ValueError:
             counts["malformed_event_count"] += 1
-    return {"schema_version": 6, "performance": performance,
+    return {"schema_version": 7, "performance": performance,
+            "native_tests": native.report(),
             "gap_duration_minutes": _gap_statistics(gaps),
             "alignment_outcomes": outcomes,
             "scoped_alignment_outcomes": scoped_outcomes,
