@@ -112,7 +112,7 @@ class CrossDayTests(unittest.TestCase):
 class SlowStatisticsTests(unittest.TestCase):
     def test_empty_statistics(self):
         r = analyze("")
-        self.assertEqual(r["schema_version"], 6)
+        self.assertEqual(r["schema_version"], 7)
         self.assertEqual(r["slow_elapsed_ms"], {"samples":0,"min":None,"max":None,"mean_floor":None,"p95":None})
     def test_scope_and_threshold(self):
         r = analyze(row("FXSLOW elapsed_ms=2000 count=1")+row(INIT)+row("FXSLOW elapsed_ms=4001 count=1"))
@@ -276,3 +276,77 @@ class GapAlignmentTests(unittest.TestCase):
         self.assertEqual(r["alignment_outcomes"]["no_observations"],1)
         self.assertEqual(r["alignment_outcomes"]["repeated"],1)
         self.assertEqual(r["alignment_outcomes"]["matched"],0)
+
+
+NATIVE_NAMES = ("aligned","delayed","invalid","buy geometry","invalid stop","sell geometry",
+                "missing identifier","execution disabled","empty state key","invalid state key",
+                "perf reset","perf outcomes","perf threshold","perf phase totals",
+                "perf window ready","perf window reset")
+
+def native_row(message, source="FxCoreTests (SYNTH,H1)"):
+    return row(message, source)
+
+def native_suite(n=16, failed=()):
+    return "".join(native_row("FXTEST "+("FAIL" if i in failed else "PASS")+" "+name)
+                   for i,name in enumerate(NATIVE_NAMES[:n]))+native_row(
+                       "FXTEST SUMMARY checks=%d failures=%d"%(n,len(failed)))
+
+class NativeEvidenceTests(unittest.TestCase):
+    def test_both_suites(self):
+        r=analyze(native_suite(10)+native_suite())["native_tests"]
+        self.assertEqual(r["pass_candidates"],2)
+        self.assertEqual([x["suite"] for x in r["runs"]],["CORE_10","EXTENDED_16"])
+        self.assertEqual(r["runs"][1]["observed_checks"],16)
+    def test_failure(self):
+        r=analyze(native_suite(failed=(3,)))["native_tests"]
+        self.assertEqual(r["fail_candidates"],1)
+        self.assertEqual(r["runs"][0]["observed_failures"],1)
+    def test_summary_only(self):
+        r=analyze(native_row("FXTEST SUMMARY checks=16 failures=0"))["native_tests"]
+        self.assertEqual(r["inconclusive_candidates"],1)
+        self.assertEqual(r["pass_candidates"],0)
+    def test_missing_summary(self):
+        r=analyze(native_suite().split("AA\t0\t02:00:00.001\tFxCoreTests (SYNTH,H1)\tFXTEST SUMMARY")[0])["native_tests"]
+        self.assertEqual(r["runs"][0]["status"],"INCONCLUSIVE")
+        self.assertIsNone(r["runs"][0]["reported_checks"])
+    def test_duplicate_and_order(self):
+        for text in [native_suite().replace("PASS delayed","PASS aligned"),
+                     native_suite().replace("PASS aligned","PASS delayed").replace("PASS invalid","PASS aligned")]:
+            self.assertEqual(analyze(text)["native_tests"]["pass_candidates"],0)
+    def test_summary_mismatch(self):
+        for text in [native_suite().replace("failures=0","failures=1"),native_suite().replace("checks=16","checks=10")]:
+            self.assertEqual(analyze(text)["native_tests"]["inconclusive_candidates"],1)
+    def test_malformed_poison(self):
+        text=native_row("FXTEST PASS secret-private")+native_suite()
+        r=analyze(text)["native_tests"]
+        self.assertEqual(r["malformed_event_count"],1)
+        self.assertEqual(r["pass_candidates"],0)
+    def test_cross_file(self):
+        from mt5_evidence import analyze_snapshots
+        text=native_suite()
+        lines=text.splitlines(keepends=True)
+        r=analyze_snapshots(["".join(lines[:8]),"".join(lines[8:])])["native_tests"]
+        self.assertEqual(r["inconclusive_candidates"],2)
+        self.assertEqual(r["pass_candidates"],0)
+    def test_source_isolation(self):
+        text=native_suite().replace("FxCoreTests (SYNTH,H1)\tFXTEST SUMMARY","FxCoreTests (OTHER,H1)\tFXTEST SUMMARY")
+        self.assertEqual(analyze(text)["native_tests"]["inconclusive_candidates"],2)
+    def test_foreign_source(self):
+        self.assertEqual(analyze(native_suite().replace("FxCoreTests","OtherScript"))["native_tests"]["runs"],[])
+    def test_privacy_and_legacy(self):
+        import json
+        r=analyze(native_suite()+row(INIT)+row(OBS)+row(SYNC))
+        self.assertEqual(r["ignored_line_count"],17)
+        self.assertEqual(r["complete_alignment_candidates"],1)
+        self.assertNotIn("SYNTH",json.dumps(r))
+        self.assertEqual(r["artifact_linkage"],"UNVERIFIED")
+        self.assertEqual(r["release_gate"],"INCONCLUSIVE")
+    def test_invalid_summary(self):
+        for suffix in ["checks=0 failures=0","checks=16 failures=17","checks=16 failures=0 private=1"]:
+            r=analyze(native_suite().rsplit("FXTEST SUMMARY",1)[0]+"FXTEST SUMMARY "+suffix+"\n")["native_tests"]
+            self.assertEqual(r["malformed_event_count"],1)
+            self.assertEqual(r["inconclusive_candidates"],1)
+    def test_truncated_summary(self):
+        r=analyze(native_suite().rstrip("\n"))
+        self.assertEqual(r["truncated_tail_count"],1)
+        self.assertEqual(r["native_tests"]["pass_candidates"],0)
