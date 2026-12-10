@@ -83,6 +83,22 @@ def _clock_ms(value: str):
 def _performance():
     return dict.fromkeys(PERF_FIELDS, 0) | {"windows": 0, "max_us": None}
 
+def _gap_statistics(values: list[int]) -> dict:
+    return _statistics(values) | {"total_minutes": sum(values)}
+
+def _alignment_outcomes() -> dict:
+    return dict.fromkeys(("repeated", "matched", "no_observations",
+                          "fewer_observations", "excess_observations"), 0)
+
+def _alignment_outcome(repeated: bool, observed: int, expected: int) -> str:
+    if repeated:
+        return "repeated"
+    if observed == expected:
+        return "matched"
+    if observed == 0:
+        return "no_observations"
+    return "fewer_observations" if observed < expected else "excess_observations"
+
 def analyze(text: str) -> dict:
     return analyze_snapshots([text])
 
@@ -100,6 +116,11 @@ def analyze_snapshots(snapshots) -> dict:
     scoped_latency = []
     unscoped_latency = []
     unavailable = 0
+    gaps = []
+    segment_gaps = {}
+    outcomes = _alignment_outcomes()
+    scoped_outcomes = _alignment_outcomes()
+    unscoped_outcomes = _alignment_outcomes()
 
     def segment(source, scoped=False):
         if source not in active:
@@ -108,7 +129,8 @@ def analyze_snapshots(snapshots) -> dict:
                 "gap_count", "slow_cycle_count", "state_fault_count",
                 "latency_unavailable_candidates"), 0)
             report.update(segment_id=len(segments)+1, scoped=scoped,
-                          performance=_performance())
+                          performance=_performance(), alignment_outcomes=_alignment_outcomes())
+            segment_gaps[report['segment_id']] = []
             active[source] = (report, {}, [])
             segments.append(active[source])
         return active[source]
@@ -198,11 +220,15 @@ def analyze_snapshots(snapshots) -> dict:
                     counts["incomplete_alignment_count"] += 1
                     state = unscoped.setdefault(source, ({}, set()))
                 observed, synced = state
-                if stamp in synced:
+                outcome = _alignment_outcome(stamp in synced, len(observed.get(stamp, ())), n)
+                outcomes[outcome] += 1
+                (scoped_outcomes if scoped else unscoped_outcomes)[outcome] += 1
+                report["alignment_outcomes"][outcome] += 1
+                if outcome == "repeated":
                     report["repeated_sync_candidates"] += 1
                     key = "repeated_sync_count" if scoped else "unscoped_repeated_sync_candidates"
                     counts[key] += 1
-                elif len(observed.get(stamp, ())) == n:
+                elif outcome == "matched":
                     key = "complete_alignment_candidates" if scoped else "unscoped_alignment_candidates"
                     counts[key] += 1
                     report["alignment_candidates"] += 1
@@ -212,10 +238,15 @@ def analyze_snapshots(snapshots) -> dict:
                 synced.add(stamp)
             elif m := GAP.fullmatch(message):
                 _, previous, latest = m.groups()
-                if _time(latest) <= _time(previous):
+                delta = _time(latest) - _time(previous)
+                minutes = delta.days * 1440 + delta.seconds // 60
+                if minutes <= 0:
                     raise ValueError
                 counts["gap_count"] += 1
-                segment(source, scoped)[0]["gap_count"] += 1
+                report = segment(source, scoped)[0]
+                report["gap_count"] += 1
+                gaps.append(minutes)
+                segment_gaps[report["segment_id"]].append(minutes)
             elif m := SLOW.fullmatch(message):
                 elapsed, count = map(int, m.groups())
                 if not 2000 <= elapsed < 2**64 or not 1 <= count < 2**64:
@@ -232,8 +263,13 @@ def analyze_snapshots(snapshots) -> dict:
                 counts["ignored_line_count"] += 1
         except ValueError:
             counts["malformed_event_count"] += 1
-    return {"schema_version": 5, "performance": performance,
-            "segments": [report | {"sync_latency_ms": _statistics(samples)}
+    return {"schema_version": 6, "performance": performance,
+            "gap_duration_minutes": _gap_statistics(gaps),
+            "alignment_outcomes": outcomes,
+            "scoped_alignment_outcomes": scoped_outcomes,
+            "unscoped_alignment_outcomes": unscoped_outcomes,
+            "segments": [report | {"sync_latency_ms": _statistics(samples),
+                          "gap_duration_minutes": _gap_statistics(segment_gaps[report["segment_id"]])}
                          for report, _, samples in segments],
             "scoped_sync_latency_ms": _statistics(scoped_latency),
             "unscoped_sync_latency_ms": _statistics(unscoped_latency),
