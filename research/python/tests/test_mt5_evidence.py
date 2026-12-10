@@ -112,7 +112,7 @@ class CrossDayTests(unittest.TestCase):
 class SlowStatisticsTests(unittest.TestCase):
     def test_empty_statistics(self):
         r = analyze("")
-        self.assertEqual(r["schema_version"], 5)
+        self.assertEqual(r["schema_version"], 6)
         self.assertEqual(r["slow_elapsed_ms"], {"samples":0,"min":None,"max":None,"mean_floor":None,"p95":None})
     def test_scope_and_threshold(self):
         r = analyze(row("FXSLOW elapsed_ms=2000 count=1")+row(INIT)+row("FXSLOW elapsed_ms=4001 count=1"))
@@ -218,3 +218,61 @@ class SegmentLatencyTests(unittest.TestCase):
     def test_invalid_event_no_segment(self):
         r=analyze(row(PERF.replace("entries=2","entries=99"))+row("FXOBS invalid"))
         self.assertEqual(r["segments"],[])
+
+
+GAP_EVENT = "FXGAP symbol=PRIVATE previous=2026.12.07 23:55 latest=2026.12.08 00:10 (session gap or missed observation)"
+
+class GapAlignmentTests(unittest.TestCase):
+    def test_gap_midnight(self):
+        r=analyze(row(INIT)+row(GAP_EVENT))
+        self.assertEqual(r["gap_duration_minutes"],dict(samples=1,min=15,max=15,mean_floor=15,p95=15,total_minutes=15))
+        self.assertEqual(r["segments"][0]["gap_duration_minutes"],r["gap_duration_minutes"])
+    def test_gap_empty(self):
+        r=analyze(row(INIT))
+        self.assertEqual(r["gap_duration_minutes"],dict(samples=0,min=None,max=None,mean_floor=None,p95=None,total_minutes=0))
+    def test_gap_multiple_segments(self):
+        r=analyze(row(GAP_EVENT)+row(INIT)+row(GAP_EVENT.replace("00:10","00:25")))
+        self.assertEqual(r["gap_duration_minutes"]["total_minutes"],45)
+        self.assertEqual([x["gap_duration_minutes"]["total_minutes"] for x in r["segments"]],[15,30])
+    def test_gap_invalid(self):
+        r=analyze(row(GAP_EVENT.replace("2026.12.08","2026.12.07"))+row(GAP_EVENT.replace("00:10","99:10")))
+        self.assertEqual(r["gap_count"],0)
+        self.assertEqual(r["malformed_event_count"],2)
+        self.assertEqual(r["segments"],[])
+    def test_alignment_outcomes(self):
+        text=row(INIT)+row(SYNC)+row(SYNC)
+        for minute, expected, observed in [(1,1,1),(2,2,1),(3,1,2)]:
+            stamp="20:%02d"%minute
+            for symbol in ["EURUSD","GBPUSD"][:observed]:
+                text+=row(OBS.replace("20:00",stamp).replace("EURUSD",symbol))
+            text+=row(SYNC.replace("20:00",stamp).replace("symbols=1","symbols=%d"%expected))
+        r=analyze(text)
+        self.assertEqual(r["alignment_outcomes"],dict(repeated=1,matched=1,no_observations=1,fewer_observations=1,excess_observations=1))
+        self.assertEqual(r["scoped_alignment_outcomes"],r["alignment_outcomes"])
+        self.assertEqual(r["segments"][0]["alignment_outcomes"],r["alignment_outcomes"])
+        self.assertEqual(r["incomplete_alignment_count"],3)
+    def test_unscoped_legacy(self):
+        r=analyze(row(OBS)+row(SYNC)+row(SYNC))
+        self.assertEqual(r["unscoped_alignment_outcomes"]["matched"],1)
+        self.assertEqual(r["unscoped_alignment_outcomes"]["repeated"],1)
+        self.assertEqual(r["incomplete_alignment_count"],2)
+    def test_reset_and_isolation(self):
+        r=analyze(row(INIT)+row(OBS)+row(INIT)+row(SYNC)+row(SYNC,"ForexBots (OTHER,H1)"))
+        self.assertEqual(r["alignment_outcomes"]["no_observations"],2)
+        self.assertEqual(r["scoped_alignment_outcomes"]["no_observations"],1)
+        self.assertEqual(r["unscoped_alignment_outcomes"]["no_observations"],1)
+    def test_invalid_sync(self):
+        r=analyze(row(SYNC.replace("symbols=1","symbols=33")))
+        self.assertEqual(sum(r["alignment_outcomes"].values()),0)
+        self.assertEqual(r["malformed_event_count"],1)
+    def test_privacy(self):
+        import json
+        r=json.dumps(analyze(row(GAP_EVENT)+row(INIT)+row(OBS)+row(SYNC)))
+        for value in ["PRIVATE","EURUSD","2026.12.07","2026.12.08"]:
+            self.assertNotIn(value,r)
+    def test_cross_file_no_retroactive(self):
+        from mt5_evidence import analyze_snapshots
+        r=analyze_snapshots([row(INIT)+row(SYNC),row(OBS)+row(SYNC)])
+        self.assertEqual(r["alignment_outcomes"]["no_observations"],1)
+        self.assertEqual(r["alignment_outcomes"]["repeated"],1)
+        self.assertEqual(r["alignment_outcomes"]["matched"],0)
