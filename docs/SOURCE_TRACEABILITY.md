@@ -47,3 +47,5 @@ V4 (#11 #15): original opt-in fixed-window instrumentation using GetMicrosecondC
 V5 (#15 #11): original segment/latency design from existing ForexBots PrintFormat contract and owner-observed Experts envelope; strict same-snapshot HH:mm:ss.fff clock parsing, no broker-time subtraction. CI #69 77/77 PASS. Native clock provenance and real V5 integration pending.
 
 V6 (#15 #11): original offline diagnostics derived from existing ForexBots FXGAP PrintFormat, checkpoint-before-observation and aligned-bar emission contract. Broker bar timestamp difference in minutes, not elapsed outage. Mutually exclusive prior-observation counts, not causal labels. CI #71 87/87 PASS; Windows validation pending.
+
+V7 (#13 #14 #15): original offline candidate validator from inspected FxCoreTests.mq5 in feature/v0.1-core-foundation and feature/evidence-pipeline; exact ordered Check names and Print/PrintFormat contract, not inferred from summary alone. CI #73 100/100 PASS at badb8c3. Native identity, script return code and Windows V7 log acceptance remain pending.
