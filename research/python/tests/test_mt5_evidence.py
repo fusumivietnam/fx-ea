@@ -112,7 +112,7 @@ class CrossDayTests(unittest.TestCase):
 class SlowStatisticsTests(unittest.TestCase):
     def test_empty_statistics(self):
         r = analyze("")
-        self.assertEqual(r["schema_version"], 4)
+        self.assertEqual(r["schema_version"], 5)
         self.assertEqual(r["slow_elapsed_ms"], {"samples":0,"min":None,"max":None,"mean_floor":None,"p95":None})
     def test_scope_and_threshold(self):
         r = analyze(row("FXSLOW elapsed_ms=2000 count=1")+row(INIT)+row("FXSLOW elapsed_ms=4001 count=1"))
@@ -169,3 +169,52 @@ class PerformanceWindowTests(unittest.TestCase):
     def test_foreign_source(self):
         r=analyze(row(PERF,"OtherEA (X,H1)"))
         self.assertEqual(r["performance"]["entries"],0)
+
+
+class SegmentLatencyTests(unittest.TestCase):
+    def test_segment_performance(self):
+        r=analyze(row(PERF)+row(INIT)+row(OBS)+row(SYNC)+row(PERF)+row(INIT)+row(PERF))
+        self.assertEqual([x["scoped"] for x in r["segments"]],[False,True,True])
+        self.assertEqual(sum(x["performance"]["entries"] for x in r["segments"]),r["performance"]["entries"])
+        self.assertEqual([x["observation_count"] for x in r["segments"]],[0,1,0])
+    def test_fault_boundary(self):
+        r=analyze(row(INIT)+row(OBS)+row("FXSTATE checkpoint failure; observation stopped")+row(SYNC)+row(PERF))
+        self.assertEqual([x["scoped"] for x in r["segments"]],[True,False])
+        self.assertEqual(r["segments"][0]["state_fault_count"],1)
+        self.assertEqual(r["segments"][1]["performance"]["windows"],1)
+    def test_latency(self):
+        r=analyze(row(INIT)+row(OBS)+row(SYNC).replace("02:00:00.001","02:00:02.501"))
+        self.assertEqual(r["scoped_sync_latency_ms"]["mean_floor"],2500)
+        self.assertEqual(r["segments"][0]["sync_latency_ms"]["samples"],1)
+    def test_unscoped_zero(self):
+        r=analyze(row(OBS)+row(SYNC))
+        self.assertEqual(r["unscoped_sync_latency_ms"]["max"],0)
+        self.assertEqual(r["scoped_sync_latency_ms"]["samples"],0)
+    def test_invalid_latency(self):
+        for text in [row(OBS)*2+row(SYNC),row(OBS)+row(SYNC).replace("02:00:00.001","01:59:59.999"),
+                     row(OBS).replace("02:00:00.001","invalid")+row(SYNC)]:
+            r=analyze(row(INIT)+text)
+            self.assertEqual(r["scoped_sync_latency_ms"]["samples"],0)
+            self.assertEqual(r["latency_unavailable_candidates"],1)
+            self.assertEqual(r["complete_alignment_candidates"],1)
+    def test_cross_file_latency(self):
+        from mt5_evidence import analyze_snapshots
+        r=analyze_snapshots([row(INIT)+row(OBS),row(SYNC)])
+        self.assertEqual(r["complete_alignment_candidates"],1)
+        self.assertEqual(r["latency_unavailable_candidates"],1)
+    def test_multiple_symbols_clock_regression(self):
+        r=analyze(row(INIT)+row(OBS)+row(OBS.replace("EURUSD","GBPUSD")).replace("02:00:00.001","02:00:00.000")+row(SYNC.replace("symbols=1","symbols=2")))
+        self.assertEqual(r["latency_unavailable_candidates"],1)
+    def test_no_retroactive_latency(self):
+        r=analyze(row(INIT)+row(SYNC)+row(OBS)+row(SYNC))
+        self.assertEqual(r["scoped_sync_latency_ms"]["samples"],0)
+    def test_segment_privacy_and_isolation(self):
+        import json
+        r=analyze(row(INIT)+row(OBS)+row(SYNC,"ForexBots (PRIVATE,H1)")+row(PERF))
+        self.assertEqual(len(r["segments"]),2)
+        self.assertEqual(r["segments"][0]["performance"]["windows"],1)
+        self.assertNotIn("PRIVATE",json.dumps(r))
+        self.assertNotIn("EURUSD",json.dumps(r))
+    def test_invalid_event_no_segment(self):
+        r=analyze(row(PERF.replace("entries=2","entries=99"))+row("FXOBS invalid"))
+        self.assertEqual(r["segments"],[])
