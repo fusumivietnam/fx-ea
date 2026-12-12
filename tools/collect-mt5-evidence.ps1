@@ -4,10 +4,12 @@ param(
     [Parameter(Mandatory=$true)][string]$TerminalDataDirectory,
     [Parameter(Mandatory=$true)][ValidatePattern('^\d{8}$')][string]$Date,
     [ValidateRange(1,7)][int]$Days = 1,
-    [string]$PythonPath
+    [string]$PythonPath,
+    [switch]$JournalOnly
 )
 $ErrorActionPreference = 'Stop'
-$parser = Join-Path $PSScriptRoot '..\research\python\mt5_evidence.py'
+$parserName = if ($JournalOnly) { 'journal_evidence.py' } else { 'mt5_evidence.py' }
+$parser = Join-Path $PSScriptRoot ('..\research\python\' + $parserName)
 if (-not (Test-Path -LiteralPath $parser -PathType Leaf)) { throw 'Evidence parser missing; restore reviewed checkout.' }
 if ($PythonPath) {
     $exe = Get-Item -LiteralPath $PythonPath -ErrorAction Stop
@@ -19,13 +21,14 @@ if ($PythonPath) {
 }
 if (-not $python -or -not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Python executable not found.' }
 $end = [datetime]::ParseExact($Date,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture)
-$logs = Join-Path $TerminalDataDirectory 'MQL5\Logs'
+$logFolder = if ($JournalOnly) { 'Logs' } else { 'MQL5\Logs' }
+$logs = Join-Path $TerminalDataDirectory $logFolder
 $files = @()
 $total = [long]0
 for ($i = $Days-1; $i -ge 0; $i--) {
     $name = $end.AddDays(-$i).ToString('yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture) + '.log'
     $item = Get-Item -LiteralPath (Join-Path $logs $name)
-    if ($item.PSIsContainer -or $item.Length -le 0) { throw 'Requested log empty or invalid; flush Experts log and retry.' }
+    if ($item.PSIsContainer -or $item.Length -le 0) { throw 'Requested log empty or invalid; flush the selected log and retry.' }
     $total += $item.Length
     if ($total -gt 32MB) { throw 'Snapshot size limit exceeded.' }
     $files += $item
