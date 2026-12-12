@@ -33,7 +33,7 @@ def _network_hint(message: str) -> str:
             return label
     return "other"
 
-def analyze_journal(snapshots) -> dict:
+def analyze_journal(snapshots, *, _interval_sink=None) -> dict:
     counts = dict.fromkeys(("snapshot_count", "connection_loss_count",
         "authorization_count", "paired_candidates", "invalid_clock_count",
         "clock_regression_count", "unknown_network_count", "ignored_line_count",
@@ -82,6 +82,8 @@ def analyze_journal(snapshots) -> dict:
                     counts["authorization_count"] += 1
                     if valid_clock and pending is not None and pending[0] == auth.groups():
                         intervals.append(clock - pending[1])
+                        if _interval_sink is not None:
+                            _interval_sink(pending[1], clock)
                         counts["paired_candidates"] += 1
                     pending = None
                 else:
