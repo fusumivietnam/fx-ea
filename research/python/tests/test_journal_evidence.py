@@ -65,3 +65,54 @@ class JournalTests(unittest.TestCase):
         for secret in ("12345","SYNTH","12:00"):
             self.assertNotIn(secret,json.dumps(r))
         self.assertEqual(r["release_gate"],"INCONCLUSIVE")
+
+
+class PatternDiagnosticsTests(unittest.TestCase):
+    def test_fixed_buckets(self):
+        messages = ["authentication failed", "connection refused", "synchronized",
+                    "access point changed", "ping 123 ms", "account updated", "opaque"]
+        r=analyze_journal(["".join(row("Network",m) for m in messages)])
+        self.assertEqual(r["journal_schema_version"],2)
+        self.assertEqual(r["unknown_network_diagnostics"],
+                         dict(authorization=1,connection=1,synchronization=1,
+                              access_point=1,latency=1,account=1,other=1))
+    def test_precedence(self):
+        r=analyze_journal([row("Network","AUTHORIZATION connection ping account")])
+        self.assertEqual(r["unknown_network_diagnostics"]["authorization"],1)
+        self.assertEqual(r["unknown_network_diagnostics"]["connection"],0)
+    def test_boundaries(self):
+        r=analyze_journal([row("Network","accounting shopping reconnectivity")])
+        self.assertEqual(r["unknown_network_diagnostics"]["other"],1)
+    def test_recognized_excluded(self):
+        r=analyze_journal([lost()+auth()])
+        self.assertEqual(sum(r["unknown_network_diagnostics"].values()),0)
+        self.assertEqual(r["network_record_count"],2)
+    def test_pair_guard_unchanged(self):
+        r=analyze_journal([lost()+row("Network","ping 10 ms","12:00:01.000")+auth()])
+        self.assertEqual(r["paired_candidates"],0)
+        self.assertEqual(r["unknown_network_diagnostics"]["latency"],1)
+    def test_conservation_multiple_files(self):
+        r=analyze_journal([lost()+auth(),row("Network","opaque")+row("Network","account updated")])
+        self.assertEqual(r["network_record_count"],4)
+        self.assertEqual(sum(r["unknown_network_diagnostics"].values()),r["unknown_network_count"])
+    def test_script_other(self):
+        r=analyze_journal([row("Scripts","script FxCoreTests (PRIVATE,H1) completed")+
+                           row("Scripts","script Other (PRIVATE,H1) completed")+
+                           row("Scripts","script FxCoreTests (PRIVATE,H1) removed")])
+        self.assertEqual(r["native_script_other_count"],1)
+        self.assertEqual(r["native_script_remove_count"],1)
+        self.assertEqual(r["ignored_line_count"],2)
+    def test_privacy(self):
+        import json
+        r=analyze_journal([row("Network","account SECRET-987654 ip 192.0.2.1")+
+                           row("Scripts","script FxCoreTests (PRIVATE,H1) unknown-secret")])
+        for secret in ("SECRET","987654","192.0.2.1","PRIVATE","unknown-secret"):
+            self.assertNotIn(secret,json.dumps(r))
+    def test_foreign_and_truncated(self):
+        r=analyze_journal([row("Other","connection lost")+row("Network","ping").rstrip("\n")])
+        self.assertEqual(r["network_record_count"],0)
+        self.assertEqual(sum(r["unknown_network_diagnostics"].values()),0)
+    def test_empty(self):
+        r=analyze_journal([""])
+        self.assertEqual(len(r["unknown_network_diagnostics"]),7)
+        self.assertEqual(sum(r["unknown_network_diagnostics"].values()),0)
