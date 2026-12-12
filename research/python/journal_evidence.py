@@ -14,13 +14,33 @@ STOP = re.compile(r"stopped with -?[0-9]{1,10}")
 SHUTDOWN = re.compile(r"shutdown with -?[0-9]{1,10}")
 SCRIPT = re.compile(r"script FxCoreTests \([^()\t\r\n]{1,128}\) (loaded successfully|removed)")
 
+SCRIPT_OTHER = re.compile(r"script FxCoreTests \([^()\t\r\n]{1,128}\) [^\t\r\n]+")
+# Fixed lexical hints only; never promote these to connection events.
+HINTS = (
+    ("authorization", r"authorization|authorized|authentication"),
+    ("connection", r"connection|connected|disconnected|disconnect|reconnect|reconnected"),
+    ("synchronization", r"synchronization|synchronized|synchronizing"),
+    ("access_point", r"access point"),
+    ("latency", r"ping|latency"),
+    ("account", r"account"),
+)
+HINT_PATTERNS = tuple((label, re.compile(r"\b(?:" + pattern + r")\b", re.ASCII | re.IGNORECASE))
+                      for label, pattern in HINTS)
+
+def _network_hint(message: str) -> str:
+    for label, pattern in HINT_PATTERNS:
+        if pattern.search(message):
+            return label
+    return "other"
+
 def analyze_journal(snapshots) -> dict:
     counts = dict.fromkeys(("snapshot_count", "connection_loss_count",
         "authorization_count", "paired_candidates", "invalid_clock_count",
         "clock_regression_count", "unknown_network_count", "ignored_line_count",
         "truncated_tail_count", "terminal_start_count", "terminal_stop_count",
         "terminal_shutdown_count", "native_script_load_count",
-        "native_script_remove_count"), 0)
+        "native_script_remove_count", "native_script_other_count", "network_record_count"), 0)
+    diagnostics = dict.fromkeys(tuple(label for label, _ in HINTS) + ("other",), 0)
     intervals = []
     for text in snapshots:
         counts["snapshot_count"] += 1
@@ -48,6 +68,7 @@ def analyze_journal(snapshots) -> dict:
             previous = clock
             source, message = fields[3:]
             if source == "Network":
+                counts["network_record_count"] += 1
                 loss = LOSS.fullmatch(message)
                 auth = AUTH.fullmatch(message)
                 if loss:
@@ -65,6 +86,7 @@ def analyze_journal(snapshots) -> dict:
                     pending = None
                 else:
                     counts["unknown_network_count"] += 1
+                    diagnostics[_network_hint(message)] += 1
                     pending = None
             elif source == "Terminal":
                 if START.fullmatch(message):
@@ -81,8 +103,11 @@ def analyze_journal(snapshots) -> dict:
                 key = "native_script_load_count" if script[1] == "loaded successfully" else "native_script_remove_count"
                 counts[key] += 1
             else:
+                if source == "Scripts" and SCRIPT_OTHER.fullmatch(message):
+                    counts["native_script_other_count"] += 1
                 counts["ignored_line_count"] += 1
-    return {"journal_schema_version": 1, **counts,
+    return {"journal_schema_version": 2, **counts,
+            "unknown_network_diagnostics": diagnostics,
             "unmatched_loss_count": counts["connection_loss_count"] - counts["paired_candidates"],
             "unmatched_authorization_count": counts["authorization_count"] - counts["paired_candidates"],
             "connection_interval_ms": _statistics(intervals),
