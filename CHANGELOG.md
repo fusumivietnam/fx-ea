@@ -108,3 +108,5 @@ Owner Windows transcript confirms V6 regression 87/87 in 0.052s and schema V6 re
 - Add schema V7 native FXTEST candidate analyzer for known 10/16-check suites; thirteen additional tests, CI #73 100/100 PASS. Windows and real-log validation pending (#13 #14 #15).
 
 Owner-supplied schema V7 collector JSON supports real-log native FXTEST positive-path validation: one complete EXTENDED_16 PASS candidate, observed and reported check/failure counts consistent, no malformed native records. Common V6 aggregate and segment values remain unchanged. Windows 100-test regression transcript and exact checkout revision not supplied; CI evidence remains separate. Native log candidate does not authenticate loaded EX5, script return code, invocation identity or snapshot completeness. Post-run artifact verification and OFF/ON parity remain pending. GAP-008/GAP-011 remain open; release INCONCLUSIVE. Private operational metrics withheld.
+
+- Add independent Journal schema 1 parser and opt-in JournalOnly collector (Experts schema 7 unchanged); twelve additional Python tests, CI #75 112/112 PASS. Windows collector and real-log validation pending (#15).
