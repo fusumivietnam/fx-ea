@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import sys
 
-from journal_evidence import analyze_journal, START, SCRIPT, SCRIPT_OTHER
+from journal_evidence import analyze_journal, START, STOP, SHUTDOWN, SCRIPT, SCRIPT_OTHER
 from mt5_evidence import (LIMIT, SOURCE, GAP, SLOW, INIT, NATIVE_SOURCE,
                           NATIVE_SUMMARY, _clock_ms, _time, decode_snapshot)
 
@@ -78,6 +78,48 @@ def _proximity(clock, starts, boundaries, valid, extra_boundaries=()):
     return "outside_window" if end else "no_matching_start"
 
 
+BOUNDARY_TYPES = ("terminal_start", "terminal_stop", "terminal_shutdown",
+                  "terminal_other", "script_removed", "script_other", "mixed_types")
+TIE_TYPES = ("candidate_only", "primary_only", "terminal_only",
+             "multiple_kinds", "none", "invalid_pair")
+
+def _terminal_type(message):
+    for pattern, label in ((START, "terminal_start"), (STOP, "terminal_stop"),
+                           (SHUTDOWN, "terminal_shutdown")):
+        if pattern.fullmatch(message):
+            return label
+    return "terminal_other"
+
+def _contains_clock(markers, clock):
+    i = bisect_left(markers, clock)
+    return i < len(markers) and markers[i] == clock
+
+def _tie_type(clock, starts, primary, extra, valid):
+    if not valid:
+        return "invalid_pair"
+    hits = [label for markers, label in ((starts, "candidate_only"),
+            (primary, "primary_only"), (extra, "terminal_only"))
+            if _contains_clock(markers, clock)]
+    return "multiple_kinds" if len(hits) > 1 else hits[0] if hits else "none"
+
+def _boundary_type(clock, reason, primary, extra, primary_types, extra_types):
+    if reason == "equal_lifecycle_boundary":
+        labels = primary_types[clock]
+    elif reason == "equal_terminal_boundary":
+        labels = extra_types[clock]
+    elif reason == "boundary_blocked":
+        latest = []
+        for markers, types in ((primary, primary_types), (extra, extra_types)):
+            i = bisect_left(markers, clock)
+            if i:
+                latest.append((markers[i-1], types[markers[i-1]]))
+        selected = max(t for t, _ in latest)
+        labels = set().union(*(v for t, v in latest if t == selected))
+    else:
+        return None
+    return next(iter(labels)) if len(labels) == 1 else "mixed_types"
+
+
 def correlate(experts: str, journal: str) -> dict:
     events = []
     lifecycle_events = []
@@ -86,6 +128,9 @@ def correlate(experts: str, journal: str) -> dict:
     all_terminal = []
     loads = {}
     script_boundaries = {}
+    terminal_types = {}
+    nonstart_types = {}
+    script_types = {}
     valid_experts = False
     valid_journal = False
     for source, message, clock, status in _scan(experts):
@@ -122,12 +167,21 @@ def correlate(experts: str, journal: str) -> dict:
             continue
         if source == "Terminal":
             all_terminal.append(clock)
-            (startups if START.fullmatch(message) else terminal_boundaries).append(clock)
+            label = _terminal_type(message)
+            terminal_types.setdefault(clock, set()).add(label)
+            if label == "terminal_start":
+                startups.append(clock)
+            else:
+                terminal_boundaries.append(clock)
+                nonstart_types.setdefault(clock, set()).add(label)
         elif source == "Scripts" and SCRIPT_OTHER.fullmatch(message):
             chart = message[len("script FxCoreTests "):].split(")", 1)[0] + ")"
             m = SCRIPT.fullmatch(message)
             target = loads if m and m[1] == "loaded successfully" else script_boundaries
             target.setdefault(chart, []).append(clock)
+            if target is script_boundaries:
+                label = "script_removed" if m and m[1] == "removed" else "script_other"
+                script_types.setdefault(chart, {}).setdefault(clock, set()).add(label)
     intervals = []
     analyze_journal([journal], _interval_sink=lambda a,b: intervals.append((a,b)))
     starts = [a for a,b in intervals]
@@ -149,15 +203,26 @@ def correlate(experts: str, journal: str) -> dict:
     lifecycle = {k: dict.fromkeys(("unique_candidate","ambiguous","no_candidate","unavailable"),0)
                  for k in ("init_startup","gap_startup","summary_script_load")}
     reasons = {k: dict.fromkeys(REASON_OUTCOMES, 0) for k in lifecycle}
+    provenance = {k: dict.fromkeys(BOUNDARY_TYPES, 0) for k in lifecycle}
+    ties = {k: dict.fromkeys(TIE_TYPES, 0) for k in lifecycle}
     for kind, clock, chart in lifecycle_events:
         if chart is None:
-            reason = _proximity(clock, startups, terminal_boundaries, valid)
+            candidates, primary, extra = startups, terminal_boundaries, ()
+            primary_types, extra_types = nonstart_types, {}
         else:
-            reason = _proximity(clock, loads.get(chart, ()), script_boundaries.get(chart, ()),
-                                 valid, all_terminal)
+            candidates = loads.get(chart, ())
+            primary, extra = script_boundaries.get(chart, ()), all_terminal
+            primary_types, extra_types = script_types.get(chart, {}), terminal_types
+        reason = _proximity(clock, candidates, primary, valid, extra)
         reasons[kind][reason] += 1
         lifecycle[kind][REASON_OUTCOMES[reason]] += 1
-    return {"correlation_schema_version":3, "lifecycle_reason_schema_version":1,
+        ties[kind][_tie_type(clock, candidates, primary, extra, valid)] += 1
+        label = _boundary_type(clock, reason, primary, extra, primary_types, extra_types)
+        if label is not None:
+            provenance[kind][label] += 1
+    return {"correlation_schema_version":4, "lifecycle_reason_schema_version":1,
+            "lifecycle_boundary_schema_version":1,
+            "lifecycle_boundary_provenance":provenance, "lifecycle_timestamp_ties":ties,
             "lifecycle_reasons":reasons, "lifecycle_window_ms":LIFECYCLE_MS,
             **lifecycle,
             "clock_pair_status":"CANDIDATE" if valid else "UNAVAILABLE",
