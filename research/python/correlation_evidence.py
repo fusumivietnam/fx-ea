@@ -83,6 +83,42 @@ BOUNDARY_TYPES = ("terminal_start", "terminal_stop", "terminal_shutdown",
 TIE_TYPES = ("candidate_only", "primary_only", "terminal_only",
              "multiple_kinds", "none", "invalid_pair")
 
+# Provisional lexical hints, not verified lifecycle semantics.
+UNKNOWN_HINTS = {
+    "terminal_other": (
+        ("error", r"error|failed|failure"),
+        ("lifecycle", r"start|started|starting|stop|stopped|shutdown|restart|restarted|exit|exited"),
+        ("update", r"update|updated|upgrade|build"),
+        ("configuration", r"configuration|settings|options|profile"),
+        ("environment", r"memory|disk|cpu|network|connection"),
+    ),
+    "script_other": (
+        ("error", r"error|failed|failure"),
+        ("removal", r"remove|removed|removing|unload|unloaded"),
+        ("completion", r"complete|completed|finish|finished|exit|exited"),
+        ("execution", r"start|started|running|executed|execution"),
+        ("load", r"load|loaded|loading"),
+    ),
+}
+UNKNOWN_PATTERNS = {
+    source: tuple((label, re.compile(r"\b(?:" + pattern + r")\b",
+                                    re.ASCII | re.IGNORECASE))
+                  for label, pattern in pairs)
+    for source, pairs in UNKNOWN_HINTS.items()
+}
+
+def _unknown_hint(source, message):
+    for label, pattern in UNKNOWN_PATTERNS[source]:
+        if pattern.search(message):
+            return label
+    return "other"
+
+def _unknown_hint_counts():
+    return {source: dict.fromkeys(tuple(label for label, _ in pairs)
+                                 + ("other", "mixed_hints"), 0)
+            for source, pairs in UNKNOWN_HINTS.items()}
+
+
 def _terminal_type(message):
     for pattern, label in ((START, "terminal_start"), (STOP, "terminal_stop"),
                            (SHUTDOWN, "terminal_shutdown")):
@@ -102,22 +138,25 @@ def _tie_type(clock, starts, primary, extra, valid):
             if _contains_clock(markers, clock)]
     return "multiple_kinds" if len(hits) > 1 else hits[0] if hits else "none"
 
-def _boundary_type(clock, reason, primary, extra, primary_types, extra_types):
+def _selected_boundary(clock, reason, primary, extra):
+    """Return selected clock and applicable lists, preserving V8.5 precedence."""
     if reason == "equal_lifecycle_boundary":
-        labels = primary_types[clock]
-    elif reason == "equal_terminal_boundary":
-        labels = extra_types[clock]
-    elif reason == "boundary_blocked":
+        return clock, (0,)
+    if reason == "equal_terminal_boundary":
+        return clock, (1,)
+    if reason == "boundary_blocked":
         latest = []
-        for markers, types in ((primary, primary_types), (extra, extra_types)):
+        for index, markers in enumerate((primary, extra)):
             i = bisect_left(markers, clock)
             if i:
-                latest.append((markers[i-1], types[markers[i-1]]))
+                latest.append((markers[i-1], index))
         selected = max(t for t, _ in latest)
-        labels = set().union(*(v for t, v in latest if t == selected))
-    else:
-        return None
-    return next(iter(labels)) if len(labels) == 1 else "mixed_types"
+        return selected, tuple(index for t, index in latest if t == selected)
+    return None, ()
+
+def _selected_labels(selected, indices, primary, extra):
+    maps = (primary, extra)
+    return set().union(*(maps[i].get(selected, ()) for i in indices))
 
 
 def correlate(experts: str, journal: str) -> dict:
@@ -131,6 +170,8 @@ def correlate(experts: str, journal: str) -> dict:
     terminal_types = {}
     nonstart_types = {}
     script_types = {}
+    terminal_hints = {}
+    script_hints = {}
     valid_experts = False
     valid_journal = False
     for source, message, clock, status in _scan(experts):
@@ -174,6 +215,8 @@ def correlate(experts: str, journal: str) -> dict:
             else:
                 terminal_boundaries.append(clock)
                 nonstart_types.setdefault(clock, set()).add(label)
+                if label == "terminal_other":
+                    terminal_hints.setdefault(clock, set()).add(_unknown_hint(label, message))
         elif source == "Scripts" and SCRIPT_OTHER.fullmatch(message):
             chart = message[len("script FxCoreTests "):].split(")", 1)[0] + ")"
             m = SCRIPT.fullmatch(message)
@@ -182,6 +225,9 @@ def correlate(experts: str, journal: str) -> dict:
             if target is script_boundaries:
                 label = "script_removed" if m and m[1] == "removed" else "script_other"
                 script_types.setdefault(chart, {}).setdefault(clock, set()).add(label)
+                if label == "script_other":
+                    suffix = message.split(")", 1)[1].lstrip()
+                    script_hints.setdefault(chart, {}).setdefault(clock, set()).add(_unknown_hint(label, suffix))
     intervals = []
     analyze_journal([journal], _interval_sink=lambda a,b: intervals.append((a,b)))
     starts = [a for a,b in intervals]
@@ -205,22 +251,33 @@ def correlate(experts: str, journal: str) -> dict:
     reasons = {k: dict.fromkeys(REASON_OUTCOMES, 0) for k in lifecycle}
     provenance = {k: dict.fromkeys(BOUNDARY_TYPES, 0) for k in lifecycle}
     ties = {k: dict.fromkeys(TIE_TYPES, 0) for k in lifecycle}
+    hints = {k: _unknown_hint_counts() for k in lifecycle}
     for kind, clock, chart in lifecycle_events:
         if chart is None:
             candidates, primary, extra = startups, terminal_boundaries, ()
             primary_types, extra_types = nonstart_types, {}
+            primary_hints, extra_hints = terminal_hints, {}
         else:
             candidates = loads.get(chart, ())
             primary, extra = script_boundaries.get(chart, ()), all_terminal
             primary_types, extra_types = script_types.get(chart, {}), terminal_types
+            primary_hints, extra_hints = script_hints.get(chart, {}), terminal_hints
         reason = _proximity(clock, candidates, primary, valid, extra)
         reasons[kind][reason] += 1
         lifecycle[kind][REASON_OUTCOMES[reason]] += 1
         ties[kind][_tie_type(clock, candidates, primary, extra, valid)] += 1
-        label = _boundary_type(clock, reason, primary, extra, primary_types, extra_types)
-        if label is not None:
+        selected, indices = _selected_boundary(clock, reason, primary, extra)
+        if indices:
+            labels = _selected_labels(selected, indices, primary_types, extra_types)
+            label = next(iter(labels)) if len(labels) == 1 else "mixed_types"
             provenance[kind][label] += 1
-    return {"correlation_schema_version":4, "lifecycle_reason_schema_version":1,
+            if label in UNKNOWN_HINTS:
+                selected_hints = _selected_labels(selected, indices, primary_hints, extra_hints)
+                hint = next(iter(selected_hints)) if len(selected_hints) == 1 else "mixed_hints"
+                hints[kind][label][hint] += 1
+    return {"correlation_schema_version":5, "lifecycle_reason_schema_version":1,
+            "lifecycle_unknown_hint_schema_version":1,
+            "lifecycle_unknown_boundary_hints":hints,
             "lifecycle_boundary_schema_version":1,
             "lifecycle_boundary_provenance":provenance, "lifecycle_timestamp_ties":ties,
             "lifecycle_reasons":reasons, "lifecycle_window_ms":LIFECYCLE_MS,
