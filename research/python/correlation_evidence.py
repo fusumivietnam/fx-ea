@@ -1,16 +1,18 @@
 """Same-day log emission proximity; never causal or runtime proof."""
 import argparse
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from datetime import datetime
 import json
 from pathlib import Path
 import re
 import sys
 
-from journal_evidence import analyze_journal
-from mt5_evidence import LIMIT, SOURCE, GAP, SLOW, _clock_ms, _time, decode_snapshot
+from journal_evidence import analyze_journal, START, SCRIPT, SCRIPT_OTHER
+from mt5_evidence import (LIMIT, SOURCE, GAP, SLOW, INIT, NATIVE_SOURCE,
+                          NATIVE_SUMMARY, _clock_ms, _time, decode_snapshot)
 
 AFTER_MS = 10_000
+LIFECYCLE_MS = 60_000
 
 def validate_paths(experts: Path, journal: Path):
     if (experts.name != journal.name or
@@ -37,30 +39,74 @@ def _scan(text):
         yield fields[3], fields[4], clock, None
     yield None, None, None, valid
 
+def _proximity(clock, starts, boundaries, valid, extra_boundaries=()):
+    """Exclusive temporal candidates, not an invocation match."""
+    if not valid:
+        return "unavailable"
+    lower = clock - LIFECYCLE_MS
+    for markers in (boundaries, extra_boundaries):
+        i = bisect_right(markers, clock)
+        if i:
+            last = markers[i-1]
+            if last == clock:
+                return "unavailable"
+            lower = max(lower, last+1)
+    end = bisect_left(starts, clock)
+    if end < len(starts) and starts[end] == clock:
+        return "unavailable"
+    count = end - bisect_left(starts, lower)
+    return "ambiguous" if count > 1 else "unique_candidate" if count == 1 else "no_candidate"
+
 def correlate(experts: str, journal: str) -> dict:
     events = []
+    lifecycle_events = []
+    startups = []
+    terminal_boundaries = []
+    all_terminal = []
+    loads = {}
+    script_boundaries = {}
     valid_experts = False
     valid_journal = False
     for source, message, clock, status in _scan(experts):
         if status is not None:
             valid_experts = status
             continue
+        if NATIVE_SOURCE.fullmatch(source):
+            m = NATIVE_SUMMARY.fullmatch(message)
+            if m:
+                checks, failures = map(int, m.groups())
+                if 1 <= checks <= 16 and failures <= checks:
+                    lifecycle_events.append(("summary_script_load", clock, source[len('FxCoreTests '):]))
         if not SOURCE.fullmatch(source):
             continue
+        if message == INIT:
+            lifecycle_events.append(("init_startup", clock, None))
         try:
             if m := GAP.fullmatch(message):
                 if _time(m[3]) <= _time(m[2]):
                     continue
                 events.append(("gap", clock))
+                lifecycle_events.append(("gap_startup", clock, None))
             elif m := SLOW.fullmatch(message):
                 elapsed, count = map(int, m.groups())
                 if 2000 <= elapsed < 2**64 and 1 <= count < 2**64:
                     events.append(("slow", clock))
         except ValueError:
             continue
-    for _, _, _, status in _scan(journal):
+    for source, message, clock, status in _scan(journal):
         if status is not None:
             valid_journal = status
+            continue
+        if clock is None:
+            continue
+        if source == "Terminal":
+            all_terminal.append(clock)
+            (startups if START.fullmatch(message) else terminal_boundaries).append(clock)
+        elif source == "Scripts" and SCRIPT_OTHER.fullmatch(message):
+            chart = message[len("script FxCoreTests "):].split(")", 1)[0] + ")"
+            m = SCRIPT.fullmatch(message)
+            target = loads if m and m[1] == "loaded successfully" else script_boundaries
+            target.setdefault(chart, []).append(clock)
     intervals = []
     analyze_journal([journal], _interval_sink=lambda a,b: intervals.append((a,b)))
     starts = [a for a,b in intervals]
@@ -79,7 +125,17 @@ def correlate(experts: str, journal: str) -> dict:
                 elif clock-end <= AFTER_MS:
                     outcome = "after"
         report[kind][outcome] += 1
-    return {"correlation_schema_version":1,
+    lifecycle = {k: dict.fromkeys(("unique_candidate","ambiguous","no_candidate","unavailable"),0)
+                 for k in ("init_startup","gap_startup","summary_script_load")}
+    for kind, clock, chart in lifecycle_events:
+        if chart is None:
+            outcome = _proximity(clock, startups, terminal_boundaries, valid)
+        else:
+            outcome = _proximity(clock, loads.get(chart, ()), script_boundaries.get(chart, ()),
+                                 valid, all_terminal)
+        lifecycle[kind][outcome] += 1
+    return {"correlation_schema_version":2, "lifecycle_window_ms":LIFECYCLE_MS,
+            **lifecycle,
             "clock_pair_status":"CANDIDATE" if valid else "UNAVAILABLE",
             "paired_intervals":len(intervals),
             "after_window_ms":AFTER_MS, **report,
