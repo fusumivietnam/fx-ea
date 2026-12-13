@@ -108,3 +108,5 @@ Owner Windows transcript supports V8.2 regression 134/134 in 0.075s and positive
 GAP-006/GAP-008/GAP-011: V8.3 lifecycle proximity diagnostics implemented; CI #82 146/146 PASS. Actual lifecycle semantics, invocation identity, checkpoint recovery, causal attribution and Windows real-log verification pending; no closure.
 
 GAP-011: V8.3 owner Windows positive-path evidence recorded in #15 comment 7676722197. V8.4 lifecycle reason diagnostics implemented at 4fa38f4, verification pending. GAP-006/GAP-008/GAP-011/BUG-008 remain open.
+
+V8.4 implementation 4fa38f4: push CI #84 run 49139939064 job 151162269688, exact revision 157 tests in 0.038s OK, actual job log inspected. Windows schema 3 regression and paired historical snapshot validation pending; no release acceptance or GAP closure.
