@@ -59,3 +59,5 @@ V8.2 (#11 #15): original temporal candidate design from inspected V7 Experts and
 V8.3 (#11 #13 #15): original lifecycle proximity design based on existing Journal START/SCRIPT/SCRIPT_OTHER and Experts INIT/GAP/NATIVE_SUMMARY contracts, not a new platform message grammar. Fixed 60-second window unvalidated empirically. CI #82 146/146 PASS at 0ce7ac5.
 
 V8.4 (#15): original fixed reason diagnostics derived from V8.3 _proximity implementation and existing bisect ordering contract. No new MT5 format or causal claims; synthetic tests at 5ee4236, implementation 4fa38f4, verification pending.
+
+V8.4 implementation 4fa38f4: push CI #84 run 49139939064 job 151162269688, exact revision 157 tests in 0.038s OK, actual job log inspected. Windows schema 3 regression and paired historical snapshot validation pending; no release acceptance or GAP closure.
