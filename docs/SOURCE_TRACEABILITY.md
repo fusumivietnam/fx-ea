@@ -55,3 +55,5 @@ V8 (#11 #13 #15): official https://www.metatrader5.com/en/terminal/help/start_ad
 V8.1 (#15): original lexical diagnostic design derived from inspected V8.0 parser and owner-reported unknown Network aggregate; no new external format claims or raw message samples. CI #77 122/122 PASS. Hints do not establish semantic recognition; local validation pending.
 
 V8.2 (#11 #15): original temporal candidate design from inspected V7 Experts and V8.1 Journal parser contracts; reuse private interval callback and strict local log clock, no broker bar clock subtraction. Fixed 10-second after window is an unvalidated engineering assumption. CI #80 134/134 PASS at bc2b350. Windows real-log validation pending.
+
+V8.3 (#11 #13 #15): original lifecycle proximity design based on existing Journal START/SCRIPT/SCRIPT_OTHER and Experts INIT/GAP/NATIVE_SUMMARY contracts, not a new platform message grammar. Fixed 60-second window unvalidated empirically. CI #82 146/146 PASS at 0ce7ac5.
