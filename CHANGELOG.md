@@ -124,3 +124,5 @@ Owner Windows transcript supports V8.2 regression 134/134 in 0.075s and positive
 - Extend correlation schema to 2 with conservative terminal startup and native summary/script load proximity, twelve additional tests, CI #82 146/146 PASS. Windows validation pending (#11 #13 #15).
 
 - Evidence Agent V8.4 (#15): correlation schema 3 adds fixed lifecycle reason counters, preserving V8.3 outcomes and release uncertainty. CI and Windows verification pending.
+
+V8.4 implementation 4fa38f4: push CI #84 run 49139939064 job 151162269688, exact revision 157 tests in 0.038s OK, actual job log inspected. Windows schema 3 regression and paired historical snapshot validation pending; no release acceptance or GAP closure.
