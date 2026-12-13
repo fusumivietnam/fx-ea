@@ -72,7 +72,7 @@ def summary(clock="12:00:01.000",chart="SYNTH,H1"):
 class LifecycleCorrelationTests(unittest.TestCase):
     def test_startup_boundary(self):
         r=correlate(expert(INIT,"12:01:00.000")+expert(GAP,"12:01:00.001"),startup())
-        self.assertEqual(r["correlation_schema_version"],2)
+        self.assertEqual(r["correlation_schema_version"],3)
         self.assertEqual(r["init_startup"]["unique_candidate"],1)
         self.assertEqual(r["gap_startup"]["no_candidate"],1)
     def test_multiple_startups(self):
@@ -111,4 +111,63 @@ class LifecycleCorrelationTests(unittest.TestCase):
         self.assertEqual(r["gap"]["inside"],1)
         self.assertEqual(r["paired_intervals"],1)
         self.assertNotIn("SYNTH",json.dumps(r))
+        self.assertEqual(r["release_gate"],"INCONCLUSIVE")
+
+
+class LifecycleReasonTests(unittest.TestCase):
+    def assert_reason(self, e, j, group, reason, outcome):
+        r = correlate(e, j)
+        self.assertEqual(r["lifecycle_reason_schema_version"], 1)
+        self.assertEqual(r["lifecycle_reasons"][group][reason], 1)
+        self.assertEqual(r[group][outcome], 1)
+        self.assertEqual(sum(r["lifecycle_reasons"][group].values()), 1)
+
+    def test_invalid_pair_precedence(self):
+        self.assert_reason(summary(), load("12:00:01.000")+"bad\n",
+                           "summary_script_load", "invalid_clock_pair", "unavailable")
+
+    def test_equal_primary_precedence(self):
+        j = load("12:00:01.000")+row("Scripts","script FxCoreTests (SYNTH,H1) completed","12:00:01.000")+row("Terminal","unknown","12:00:01.000")
+        self.assert_reason(summary(), j, "summary_script_load", "equal_lifecycle_boundary", "unavailable")
+
+    def test_equal_terminal_precedence(self):
+        j = load("12:00:01.000")+row("Terminal","unknown","12:00:01.000")
+        self.assert_reason(summary(), j, "summary_script_load", "equal_terminal_boundary", "unavailable")
+
+    def test_equal_candidate(self):
+        self.assert_reason(summary(), load("12:00:01.000"), "summary_script_load", "equal_candidate_clock", "unavailable")
+
+    def test_multiple(self):
+        self.assert_reason(summary(), load()+load(), "summary_script_load", "multiple_candidates", "ambiguous")
+
+    def test_single_inclusive(self):
+        self.assert_reason(expert(INIT,"12:01:00.000"), startup(), "init_startup", "single_candidate", "unique_candidate")
+
+    def test_blocked(self):
+        j = startup()+row("Terminal","unknown","12:00:00.500")
+        self.assert_reason(expert(GAP,"12:00:01.000"), j, "gap_startup", "boundary_blocked", "no_candidate")
+
+    def test_outside(self):
+        j = startup()+row("Terminal","unknown","12:01:00.000")
+        self.assert_reason(expert(INIT,"12:01:00.001"), j, "init_startup", "outside_window", "no_candidate")
+
+    def test_future_only(self):
+        self.assert_reason(summary(), load("12:00:02.000"), "summary_script_load", "no_matching_start", "no_candidate")
+
+    def test_wrong_chart(self):
+        self.assert_reason(summary(), load(chart="OTHER,H1"), "summary_script_load", "no_matching_start", "no_candidate")
+
+    def test_conservation_privacy(self):
+        import json
+        r = correlate(expert(INIT,"12:00:00.000")+expert(GAP,"12:00:01.000")+summary("12:00:02.000"), startup()+load("12:00:01.000"))
+        mapping = {"unavailable": ("invalid_clock_pair","equal_lifecycle_boundary","equal_terminal_boundary","equal_candidate_clock"),
+                   "ambiguous": ("multiple_candidates",), "unique_candidate": ("single_candidate",),
+                   "no_candidate": ("boundary_blocked","outside_window","no_matching_start")}
+        for group, reasons in r["lifecycle_reasons"].items():
+            self.assertEqual(len(reasons),9)
+            for outcome, keys in mapping.items():
+                self.assertEqual(r[group][outcome],sum(reasons[k] for k in keys))
+        for secret in ("SYNTH","12:00","2026.12"):
+            self.assertNotIn(secret,json.dumps(r))
+        self.assertEqual(r["artifact_linkage"],"UNVERIFIED")
         self.assertEqual(r["release_gate"],"INCONCLUSIVE")
