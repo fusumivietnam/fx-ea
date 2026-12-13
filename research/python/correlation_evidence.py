@@ -39,23 +39,44 @@ def _scan(text):
         yield fields[3], fields[4], clock, None
     yield None, None, None, valid
 
+REASON_OUTCOMES = {
+    "invalid_clock_pair": "unavailable",
+    "equal_lifecycle_boundary": "unavailable",
+    "equal_terminal_boundary": "unavailable",
+    "equal_candidate_clock": "unavailable",
+    "multiple_candidates": "ambiguous",
+    "single_candidate": "unique_candidate",
+    "boundary_blocked": "no_candidate",
+    "outside_window": "no_candidate",
+    "no_matching_start": "no_candidate",
+}
+
 def _proximity(clock, starts, boundaries, valid, extra_boundaries=()):
-    """Exclusive temporal candidates, not an invocation match."""
+    """Return one fixed reason for the V8.3 temporal classification."""
     if not valid:
-        return "unavailable"
-    lower = clock - LIFECYCLE_MS
-    for markers in (boundaries, extra_boundaries):
+        return "invalid_clock_pair"
+    window_lower = clock - LIFECYCLE_MS
+    lower = window_lower
+    for markers, reason in ((boundaries, "equal_lifecycle_boundary"),
+                            (extra_boundaries, "equal_terminal_boundary")):
         i = bisect_right(markers, clock)
         if i:
             last = markers[i-1]
             if last == clock:
-                return "unavailable"
+                return reason
             lower = max(lower, last+1)
     end = bisect_left(starts, clock)
     if end < len(starts) and starts[end] == clock:
-        return "unavailable"
+        return "equal_candidate_clock"
     count = end - bisect_left(starts, lower)
-    return "ambiguous" if count > 1 else "unique_candidate" if count == 1 else "no_candidate"
+    if count > 1:
+        return "multiple_candidates"
+    if count == 1:
+        return "single_candidate"
+    if end > bisect_left(starts, window_lower):
+        return "boundary_blocked"
+    return "outside_window" if end else "no_matching_start"
+
 
 def correlate(experts: str, journal: str) -> dict:
     events = []
@@ -127,14 +148,17 @@ def correlate(experts: str, journal: str) -> dict:
         report[kind][outcome] += 1
     lifecycle = {k: dict.fromkeys(("unique_candidate","ambiguous","no_candidate","unavailable"),0)
                  for k in ("init_startup","gap_startup","summary_script_load")}
+    reasons = {k: dict.fromkeys(REASON_OUTCOMES, 0) for k in lifecycle}
     for kind, clock, chart in lifecycle_events:
         if chart is None:
-            outcome = _proximity(clock, startups, terminal_boundaries, valid)
+            reason = _proximity(clock, startups, terminal_boundaries, valid)
         else:
-            outcome = _proximity(clock, loads.get(chart, ()), script_boundaries.get(chart, ()),
+            reason = _proximity(clock, loads.get(chart, ()), script_boundaries.get(chart, ()),
                                  valid, all_terminal)
-        lifecycle[kind][outcome] += 1
-    return {"correlation_schema_version":2, "lifecycle_window_ms":LIFECYCLE_MS,
+        reasons[kind][reason] += 1
+        lifecycle[kind][REASON_OUTCOMES[reason]] += 1
+    return {"correlation_schema_version":3, "lifecycle_reason_schema_version":1,
+            "lifecycle_reasons":reasons, "lifecycle_window_ms":LIFECYCLE_MS,
             **lifecycle,
             "clock_pair_status":"CANDIDATE" if valid else "UNAVAILABLE",
             "paired_intervals":len(intervals),
