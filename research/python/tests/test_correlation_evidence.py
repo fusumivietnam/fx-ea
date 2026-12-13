@@ -72,7 +72,7 @@ def summary(clock="12:00:01.000",chart="SYNTH,H1"):
 class LifecycleCorrelationTests(unittest.TestCase):
     def test_startup_boundary(self):
         r=correlate(expert(INIT,"12:01:00.000")+expert(GAP,"12:01:00.001"),startup())
-        self.assertEqual(r["correlation_schema_version"],3)
+        self.assertEqual(r["correlation_schema_version"],4)
         self.assertEqual(r["init_startup"]["unique_candidate"],1)
         self.assertEqual(r["gap_startup"]["no_candidate"],1)
     def test_multiple_startups(self):
@@ -168,6 +168,74 @@ class LifecycleReasonTests(unittest.TestCase):
             for outcome, keys in mapping.items():
                 self.assertEqual(r[group][outcome],sum(reasons[k] for k in keys))
         for secret in ("SYNTH","12:00","2026.12"):
+            self.assertNotIn(secret,json.dumps(r))
+        self.assertEqual(r["artifact_linkage"],"UNVERIFIED")
+        self.assertEqual(r["release_gate"],"INCONCLUSIVE")
+
+
+class BoundaryProvenanceTests(unittest.TestCase):
+    def check(self, e, j, group, label, tie, reason):
+        r = correlate(e,j)
+        self.assertEqual(r["lifecycle_boundary_schema_version"],1)
+        self.assertEqual(r["lifecycle_reasons"][group][reason],1)
+        p = r["lifecycle_boundary_provenance"][group]
+        self.assertEqual(sum(p.values()),int(label is not None))
+        if label is not None:
+            self.assertEqual(p[label],1)
+        self.assertEqual(r["lifecycle_timestamp_ties"][group][tie],1)
+        self.assertEqual(sum(r["lifecycle_timestamp_ties"][group].values()),1)
+
+    def test_terminal_stop(self):
+        self.check(expert(INIT,"12:00:02.000"),startup()+row("Terminal","stopped with 0","12:00:01.000"),"init_startup","terminal_stop","none","boundary_blocked")
+
+    def test_terminal_shutdown(self):
+        self.check(expert(GAP,"12:00:02.000"),startup()+row("Terminal","shutdown with 0","12:00:01.000"),"gap_startup","terminal_shutdown","none","boundary_blocked")
+
+    def test_terminal_other(self):
+        self.check(expert(INIT,"12:00:02.000"),startup()+row("Terminal","private synthetic message","12:00:01.000"),"init_startup","terminal_other","none","boundary_blocked")
+
+    def test_script_removed_tie(self):
+        self.check(summary(),load()+row("Scripts","script FxCoreTests (SYNTH,H1) removed","12:00:01.000"),"summary_script_load","script_removed","primary_only","equal_lifecycle_boundary")
+
+    def test_script_other_tie(self):
+        self.check(summary(),load()+row("Scripts","script FxCoreTests (SYNTH,H1) completed","12:00:01.000"),"summary_script_load","script_other","primary_only","equal_lifecycle_boundary")
+
+    def test_terminal_start_tie(self):
+        self.check(summary(),load()+startup("12:00:01.000"),"summary_script_load","terminal_start","terminal_only","equal_terminal_boundary")
+
+    def test_latest_boundary(self):
+        j=load()+row("Scripts","script FxCoreTests (SYNTH,H1) removed","12:00:00.200")+row("Terminal","shutdown with 0","12:00:00.500")
+        self.check(summary(),j,"summary_script_load","terminal_shutdown","none","boundary_blocked")
+
+    def test_mixed_types(self):
+        j=load()+row("Scripts","script FxCoreTests (SYNTH,H1) removed","12:00:00.500")+row("Terminal","unknown","12:00:00.500")
+        self.check(summary(),j,"summary_script_load","mixed_types","none","boundary_blocked")
+
+    def test_duplicate_same_type(self):
+        b=row("Terminal","stopped with 0","12:00:01.000")
+        self.check(expert(INIT,"12:00:02.000"),startup()+b+b,"init_startup","terminal_stop","none","boundary_blocked")
+
+    def test_multiple_tie_precedence(self):
+        j=load("12:00:01.000")+row("Scripts","script FxCoreTests (SYNTH,H1) removed","12:00:01.000")+startup("12:00:01.000")
+        self.check(summary(),j,"summary_script_load","script_removed","multiple_kinds","equal_lifecycle_boundary")
+
+    def test_candidate_only(self):
+        self.check(summary(),load("12:00:01.000"),"summary_script_load",None,"candidate_only","equal_candidate_clock")
+
+    def test_invalid_pair(self):
+        self.check(summary(),load("12:00:01.000")+"bad\n","summary_script_load",None,"invalid_pair","invalid_clock_pair")
+
+    def test_other_chart_isolated(self):
+        j=load()+row("Scripts","script FxCoreTests (OTHER,H1) removed","12:00:01.000")
+        self.check(summary(),j,"summary_script_load",None,"none","single_candidate")
+
+    def test_conservation_privacy(self):
+        import json
+        r=correlate(expert(INIT,"12:00:00.000")+expert(GAP,"12:00:02.000")+summary("12:00:03.000"),startup()+row("Terminal","PRIVATE_SYNTH","12:00:01.000")+load("12:00:02.000"))
+        for group, reasons in r["lifecycle_reasons"].items():
+            self.assertEqual(sum(r["lifecycle_boundary_provenance"][group].values()),sum(reasons[k] for k in ("boundary_blocked","equal_lifecycle_boundary","equal_terminal_boundary")))
+            self.assertEqual(sum(r["lifecycle_timestamp_ties"][group].values()),sum(reasons.values()))
+        for secret in ("SYNTH","12:00","2026.12","PRIVATE"):
             self.assertNotIn(secret,json.dumps(r))
         self.assertEqual(r["artifact_linkage"],"UNVERIFIED")
         self.assertEqual(r["release_gate"],"INCONCLUSIVE")
