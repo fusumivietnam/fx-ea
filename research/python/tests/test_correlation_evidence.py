@@ -57,3 +57,58 @@ class CorrelationTests(unittest.TestCase):
             self.assertNotIn(secret,json.dumps(r))
         self.assertEqual(r["release_gate"],"INCONCLUSIVE")
         self.assertEqual(r["artifact_linkage"],"UNVERIFIED")
+
+
+INIT="FX-EA observation only; orders disabled"
+START_MSG="Synthetic MT5 x64 build 1234 started for Synthetic"
+SUMMARY="FXTEST SUMMARY checks=16 failures=0"
+def startup(clock="12:00:00.000"):
+    return row("Terminal",START_MSG,clock)
+def load(clock="12:00:00.000", chart="SYNTH,H1"):
+    return row("Scripts","script FxCoreTests ("+chart+") loaded successfully",clock)
+def summary(clock="12:00:01.000",chart="SYNTH,H1"):
+    return row("FxCoreTests ("+chart+")",SUMMARY,clock)
+
+class LifecycleCorrelationTests(unittest.TestCase):
+    def test_startup_boundary(self):
+        r=correlate(expert(INIT,"12:01:00.000")+expert(GAP,"12:01:00.001"),startup())
+        self.assertEqual(r["correlation_schema_version"],2)
+        self.assertEqual(r["init_startup"]["unique_candidate"],1)
+        self.assertEqual(r["gap_startup"]["no_candidate"],1)
+    def test_multiple_startups(self):
+        r=correlate(expert(INIT,"12:00:03.000"),startup()+startup("12:00:02.000"))
+        self.assertEqual(r["init_startup"]["ambiguous"],1)
+    def test_terminal_boundary(self):
+        r=correlate(expert(GAP,"12:00:03.000"),startup()+row("Terminal","unknown","12:00:02.000"))
+        self.assertEqual(r["gap_startup"]["no_candidate"],1)
+    def test_equal_clock(self):
+        r=correlate(expert(INIT,"12:00:00.000"),startup())
+        self.assertEqual(r["init_startup"]["unavailable"],1)
+    def test_equal_boundary(self):
+        r=correlate(expert(INIT,"12:00:01.000"),startup()+row("Terminal","stopped with 0","12:00:01.000"))
+        self.assertEqual(r["init_startup"]["unavailable"],1)
+    def test_script_chart(self):
+        r=correlate(summary(),load()+load(chart="OTHER,H1"))
+        self.assertEqual(r["summary_script_load"]["unique_candidate"],1)
+        self.assertEqual(correlate(summary(chart="OTHER,H1"),load())["summary_script_load"]["no_candidate"],1)
+    def test_script_ambiguity(self):
+        self.assertEqual(correlate(summary(),load()+load())["summary_script_load"]["ambiguous"],1)
+    def test_script_unknown_boundary(self):
+        j=load()+row("Scripts","script FxCoreTests (SYNTH,H1) completed","12:00:00.500")
+        self.assertEqual(correlate(summary(),j)["summary_script_load"]["no_candidate"],1)
+    def test_script_terminal_boundary(self):
+        j=load()+row("Terminal","shutdown with 0","12:00:00.500")
+        self.assertEqual(correlate(summary(),j)["summary_script_load"]["no_candidate"],1)
+    def test_invalid_pair(self):
+        r=correlate(summary("25:00:00.000"),load())
+        self.assertEqual(r["summary_script_load"]["unavailable"],1)
+    def test_invalid_summary(self):
+        r=correlate(summary().replace("failures=0","failures=17"),load())
+        self.assertEqual(sum(r["summary_script_load"].values()),0)
+    def test_privacy_and_legacy(self):
+        import json
+        r=correlate(expert(GAP,"12:00:02.000")+summary("12:00:03.000"),journal())
+        self.assertEqual(r["gap"]["inside"],1)
+        self.assertEqual(r["paired_intervals"],1)
+        self.assertNotIn("SYNTH",json.dumps(r))
+        self.assertEqual(r["release_gate"],"INCONCLUSIVE")
