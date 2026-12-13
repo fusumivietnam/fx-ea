@@ -72,7 +72,7 @@ def summary(clock="12:00:01.000",chart="SYNTH,H1"):
 class LifecycleCorrelationTests(unittest.TestCase):
     def test_startup_boundary(self):
         r=correlate(expert(INIT,"12:01:00.000")+expert(GAP,"12:01:00.001"),startup())
-        self.assertEqual(r["correlation_schema_version"],4)
+        self.assertEqual(r["correlation_schema_version"],5)
         self.assertEqual(r["init_startup"]["unique_candidate"],1)
         self.assertEqual(r["gap_startup"]["no_candidate"],1)
     def test_multiple_startups(self):
@@ -239,3 +239,83 @@ class BoundaryProvenanceTests(unittest.TestCase):
             self.assertNotIn(secret,json.dumps(r))
         self.assertEqual(r["artifact_linkage"],"UNVERIFIED")
         self.assertEqual(r["release_gate"],"INCONCLUSIVE")
+
+
+class UnknownBoundaryHintTests(unittest.TestCase):
+    def check_hint(self, e, j, group, source, hint):
+        r = correlate(e,j)
+        self.assertEqual(r["correlation_schema_version"],5)
+        self.assertEqual(r["lifecycle_unknown_hint_schema_version"],1)
+        h = r["lifecycle_unknown_boundary_hints"][group][source]
+        self.assertEqual(sum(h.values()),1)
+        self.assertEqual(h[hint],1)
+        self.assertEqual(r["lifecycle_boundary_provenance"][group][source],1)
+        return r
+
+    def terminal(self, message):
+        return startup()+row("Terminal",message,"12:00:00.500")
+
+    def script(self, suffix, chart="SYNTH,H1"):
+        return load(chart=chart)+row("Scripts","script FxCoreTests ("+chart+") "+suffix,"12:00:01.000")
+
+    def test_terminal_priority(self):
+        self.check_hint(expert(INIT,"12:00:01.000"),self.terminal("UPDATE FAILED"),"init_startup","terminal_other","error")
+
+    def test_terminal_categories(self):
+        for msg,hint in (("restart pending","lifecycle"),("build available","update"),("profile selected","configuration"),("memory available","environment"),("unclassified","other")):
+            with self.subTest(hint=hint):
+                self.check_hint(expert(GAP,"12:00:01.000"),self.terminal(msg),"gap_startup","terminal_other",hint)
+
+    def test_ascii_word_boundary(self):
+        self.check_hint(expert(INIT,"12:00:01.000"),self.terminal("errorless profile2"),"init_startup","terminal_other","other")
+
+    def test_script_categories(self):
+        for msg,hint in (("error completed","error"),("unloaded by synthetic","removal"),("completed","completion"),("executed","execution"),("loading pending","load"),("unknown","other")):
+            with self.subTest(hint=hint):
+                self.check_hint(summary(),self.script(msg),"summary_script_load","script_other",hint)
+
+    def test_chart_suffix_isolation(self):
+        self.check_hint(summary(chart="error,H1"),self.script("completed",chart="error,H1"),"summary_script_load","script_other","completion")
+
+    def test_other_chart_isolation(self):
+        j=load()+row("Scripts","script FxCoreTests (OTHER,H1) error","12:00:01.000")
+        r=correlate(summary(),j)
+        self.assertEqual(sum(r["lifecycle_unknown_boundary_hints"]["summary_script_load"]["script_other"].values()),0)
+
+    def test_latest_selected(self):
+        j=startup()+row("Terminal","error","12:00:00.100")+row("Terminal","profile selected","12:00:00.500")
+        self.check_hint(expert(INIT,"12:00:01.000"),j,"init_startup","terminal_other","configuration")
+
+    def test_mixed_hints(self):
+        j=self.terminal("memory")+row("Terminal","profile","12:00:00.500")
+        self.check_hint(expert(INIT,"12:00:01.000"),j,"init_startup","terminal_other","mixed_hints")
+
+    def test_duplicate_hint(self):
+        j=self.terminal("memory")+row("Terminal","disk","12:00:00.500")
+        self.check_hint(expert(INIT,"12:00:01.000"),j,"init_startup","terminal_other","environment")
+
+    def test_mixed_types_excluded(self):
+        j=self.terminal("memory")+row("Terminal","stopped with 0","12:00:00.500")
+        r=correlate(expert(INIT,"12:00:01.000"),j)
+        self.assertEqual(r["lifecycle_boundary_provenance"]["init_startup"]["mixed_types"],1)
+        self.assertEqual(sum(r["lifecycle_unknown_boundary_hints"]["init_startup"]["terminal_other"].values()),0)
+
+    def test_precedence_and_privacy(self):
+        import json
+        j=self.script("completed PRIVATE_SYNTH")+row("Terminal","error PRIVATE_SYNTH","12:00:01.000")
+        r=self.check_hint(summary(),j,"summary_script_load","script_other","completion")
+        self.assertEqual(sum(r["lifecycle_unknown_boundary_hints"]["summary_script_load"]["terminal_other"].values()),0)
+        self.assertNotIn("PRIVATE_SYNTH",json.dumps(r))
+        self.assertEqual(r["lifecycle_timestamp_ties"]["summary_script_load"]["multiple_kinds"],1)
+
+    def test_invalid_pair_conservation(self):
+        r=correlate(summary(),self.script("completed")+"bad\n")
+        for group, sources in r["lifecycle_unknown_boundary_hints"].items():
+            for source, hints in sources.items():
+                self.assertEqual(sum(hints.values()),r["lifecycle_boundary_provenance"][group][source])
+                self.assertEqual(sum(hints.values()),0)
+
+    def test_recognized_excluded(self):
+        r=correlate(summary(),self.script("removed"))
+        self.assertEqual(r["lifecycle_boundary_provenance"]["summary_script_load"]["script_removed"],1)
+        self.assertEqual(sum(r["lifecycle_unknown_boundary_hints"]["summary_script_load"]["script_other"].values()),0)
