@@ -1,5 +1,6 @@
 """Same-day log emission proximity; never causal or runtime proof."""
 import argparse
+import hashlib
 from bisect import bisect_left, bisect_right
 from datetime import datetime
 import json
@@ -159,7 +160,7 @@ def _selected_labels(selected, indices, primary, extra):
     return set().union(*(maps[i].get(selected, ()) for i in indices))
 
 
-def correlate(experts: str, journal: str) -> dict:
+def correlate(experts: str, journal: str, *, _selection_sink=None) -> dict:
     events = []
     lifecycle_events = []
     startups = []
@@ -275,6 +276,8 @@ def correlate(experts: str, journal: str) -> dict:
                 selected_hints = _selected_labels(selected, indices, primary_hints, extra_hints)
                 hint = next(iter(selected_hints)) if len(selected_hints) == 1 else "mixed_hints"
                 hints[kind][label][hint] += 1
+                if _selection_sink is not None:
+                    _selection_sink(label, selected, chart if label == "script_other" else None)
     return {"correlation_schema_version":5, "lifecycle_reason_schema_version":1,
             "lifecycle_unknown_hint_schema_version":1,
             "lifecycle_unknown_boundary_hints":hints,
@@ -287,11 +290,63 @@ def correlate(experts: str, journal: str) -> dict:
             "after_window_ms":AFTER_MS, **report,
             "artifact_linkage":"UNVERIFIED","release_gate":"INCONCLUSIVE"}
 
+PRIVATE_REVIEW_LIMIT = 200
+
+def _decode_pair(experts_raw, journal_raw):
+    if not experts_raw or not journal_raw:
+        raise ValueError("empty file")
+    experts = decode_snapshot(experts_raw, LIMIT)
+    journal = decode_snapshot(journal_raw, LIMIT-len(experts_raw))
+    return experts, journal
+
+def private_review(experts_raw: bytes, journal_raw: bytes) -> dict:
+    """Private locators into exactly the decoded inputs; never emit raw text."""
+    experts, journal = _decode_pair(experts_raw, journal_raw)
+    selections = {}
+    def collect(label, clock, chart):
+        key = (label, clock, chart)
+        selections[key] = selections.get(key, 0) + 1
+    report = correlate(experts, journal, _selection_sink=collect)
+    records = []
+    total = 0
+    for number, line in enumerate(journal.splitlines(), 1):
+        if not selections:
+            break
+        fields = line.split("\t", 4)
+        if len(fields) != 5:
+            continue
+        clock = _clock_ms(fields[2])
+        source, message = fields[3:]
+        if source == "Terminal" and _terminal_type(message) == "terminal_other":
+            label, chart, content = "terminal_other", None, message
+        elif source == "Scripts" and SCRIPT_OTHER.fullmatch(message) and not SCRIPT.fullmatch(message):
+            label = "script_other"
+            chart = message[len("script FxCoreTests "):].split(")", 1)[0] + ")"
+            content = message.split(")", 1)[1].lstrip()
+        else:
+            continue
+        count = selections.get((label, clock, chart), 0)
+        if not count:
+            continue
+        total += 1
+        if len(records) < PRIVATE_REVIEW_LIMIT:
+            records.append({"journal_record":number, "type":label,
+                            "hint":_unknown_hint(label, content), "attributions":count})
+    return {"private_review_schema_version":1, "classification":"PRIVATE_LOCAL_ONLY",
+            "snapshot_sha256":{"experts":hashlib.sha256(experts_raw).hexdigest(),
+                               "journal":hashlib.sha256(journal_raw).hexdigest()},
+            "selected_record_count":total, "selected_records":records,
+            "selected_records_truncated":total > PRIVATE_REVIEW_LIMIT,
+            "correlation":report}
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description="Compare explicit private same-day log snapshots")
     p.add_argument("--experts",required=True,type=Path)
     p.add_argument("--journal",required=True,type=Path)
     p.add_argument("--same-terminal-clock",action="store_true")
+    p.add_argument("--private-review",action="store_true",
+                   help="private local output: input fingerprints and selected record locators; do not share")
     args=p.parse_args(argv)
     try:
         if not args.same_terminal_clock:
@@ -299,7 +354,7 @@ def main(argv=None):
         validate_paths(args.experts,args.journal)
         if args.experts.samefile(args.journal):
             raise ValueError("same file")
-        texts=[]
+        snapshots=[]
         remaining=LIMIT
         for path in (args.experts,args.journal):
             if not path.is_file():
@@ -308,9 +363,11 @@ def main(argv=None):
                 raw=stream.read(remaining+1)
             if not raw:
                 raise ValueError("empty file")
-            texts.append(decode_snapshot(raw,remaining))
+            if len(raw) > remaining:
+                raise ValueError("snapshot too large")
+            snapshots.append(raw)
             remaining-=len(raw)
-        result=correlate(*texts)
+        result=private_review(*snapshots) if args.private_review else correlate(*_decode_pair(*snapshots))
     except (ValueError,OSError):
         print("Correlation input rejected; inspect snapshots locally.",file=sys.stderr)
         return 2
