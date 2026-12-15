@@ -319,3 +319,78 @@ class UnknownBoundaryHintTests(unittest.TestCase):
         r=correlate(summary(),self.script("removed"))
         self.assertEqual(r["lifecycle_boundary_provenance"]["summary_script_load"]["script_removed"],1)
         self.assertEqual(sum(r["lifecycle_unknown_boundary_hints"]["summary_script_load"]["script_other"].values()),0)
+
+
+class PrivateBoundaryReviewTests(unittest.TestCase):
+    def test_same_clock_dedup(self):
+        from correlation_evidence import private_review
+        j=startup()+row("Terminal","memory PRIVATE_SYNTH","12:00:00.500")+row("Terminal","profile","12:00:00.500")
+        e=expert(INIT,"12:00:01.000")+expert(GAP,"12:00:02.000")
+        r=private_review(e.encode(),j.encode())
+        self.assertEqual(r["correlation"],correlate(e,j))
+        self.assertEqual(r["selected_record_count"],2)
+        self.assertEqual(r["selected_records"],[
+            {"journal_record":2,"type":"terminal_other","hint":"environment","attributions":2},
+            {"journal_record":3,"type":"terminal_other","hint":"configuration","attributions":2}])
+
+    def test_chart_and_precedence(self):
+        from correlation_evidence import private_review
+        j=load()+row("Scripts","script FxCoreTests (OTHER,H1) removed later","12:00:01.000")+row("Scripts","script FxCoreTests (SYNTH,H1) removed later","12:00:01.000")+row("Terminal","error","12:00:01.000")
+        r=private_review(summary().encode(),j.encode())
+        self.assertEqual(r["selected_records"],[
+            {"journal_record":3,"type":"script_other","hint":"removal","attributions":1}])
+
+    def test_duplicate_physical_records(self):
+        from correlation_evidence import private_review
+        b=row("Terminal","memory","12:00:00.500")
+        r=private_review(expert(INIT,"12:00:01.000").encode(),(startup()+b+b).encode())
+        self.assertEqual([x["journal_record"] for x in r["selected_records"]],[2,3])
+        self.assertEqual([x["attributions"] for x in r["selected_records"]],[1,1])
+
+    def test_invalid_pair(self):
+        from correlation_evidence import private_review
+        r=private_review(summary().encode(),(load()+"bad\n").encode())
+        self.assertEqual(r["selected_record_count"],0)
+        self.assertEqual(r["selected_records"],[])
+
+    def test_cap(self):
+        from correlation_evidence import private_review
+        j=startup()+row("Terminal","memory","12:00:00.500")*201
+        r=private_review(expert(INIT,"12:00:01.000").encode(),j.encode())
+        self.assertEqual(r["selected_record_count"],201)
+        self.assertEqual(len(r["selected_records"]),200)
+        self.assertTrue(r["selected_records_truncated"])
+
+    def test_exact_byte_digest(self):
+        import hashlib
+        from correlation_evidence import private_review
+        e=expert(INIT,"12:00:01.000").encode("utf-16")
+        j=(startup()+row("Terminal","memory","12:00:00.500")).encode("utf-16")
+        r=private_review(e,j)
+        self.assertEqual(r["snapshot_sha256"],{"experts":hashlib.sha256(e).hexdigest(),"journal":hashlib.sha256(j).hexdigest()})
+        self.assertEqual(r["selected_records"][0]["journal_record"],2)
+
+    def test_no_raw_or_default_review(self):
+        import json
+        from correlation_evidence import private_review
+        e=expert(INIT,"12:00:01.000")
+        j=startup()+row("Terminal","memory PRIVATE_SYNTH","12:00:00.500")
+        r=private_review(e.encode(),j.encode())
+        self.assertNotIn("PRIVATE_SYNTH",json.dumps(r))
+        self.assertNotIn("12:00",json.dumps(r))
+        self.assertNotIn("snapshot_sha256",correlate(e,j))
+        self.assertNotIn("selected_records",correlate(e,j))
+
+    def test_recognized_and_mixed_excluded(self):
+        from correlation_evidence import private_review
+        j=startup()+row("Terminal","memory","12:00:00.500")+row("Terminal","stopped with 0","12:00:00.500")
+        r=private_review(expert(INIT,"12:00:01.000").encode(),j.encode())
+        self.assertEqual(r["selected_record_count"],0)
+
+    def test_latest_and_outside_window(self):
+        from correlation_evidence import private_review
+        j=startup()+row("Terminal","error","12:00:00.100")+row("Terminal","profile","12:00:00.500")
+        e=expert(INIT,"12:00:01.000")+expert(INIT,"12:01:00.001")
+        r=private_review(e.encode(),j.encode())
+        self.assertEqual(r["selected_records"],[
+            {"journal_record":3,"type":"terminal_other","hint":"configuration","attributions":1}])
