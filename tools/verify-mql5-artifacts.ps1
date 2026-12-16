@@ -46,7 +46,7 @@ foreach ($target in $targets) {
     Assert-Hash $staged $row.ex5_sha256 "$target staged"
     Assert-Hash $installed $row.ex5_sha256 "$target installed"
     $verified += [pscustomobject]@{Target=$binary;SHA256=$row.ex5_sha256;Result='PASS'}
-    $receiptTargets += [ordered]@{target=($binary -replace '\\\\','/');sha256=$row.ex5_sha256.ToLowerInvariant()}
+    $receiptTargets += [ordered]@{target=$binary.Replace([IO.Path]::DirectorySeparatorChar,'/');sha256=$row.ex5_sha256.ToLowerInvariant()}
 }
 Write-Host "REVISION: $ExpectedCommit"
 $verified | Format-Table -AutoSize
@@ -58,7 +58,7 @@ if ($PrivateReceiptPath) {
     $out = [IO.Path]::GetFullPath($PrivateReceiptPath)
     $parent = [IO.Path]::GetDirectoryName($out)
     if (-not (Test-Path -LiteralPath $parent -PathType Container)) { throw 'Private receipt directory does not exist.' }
-    $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\\','/')
+    $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar)
     $prefix = $repoRoot + [IO.Path]::DirectorySeparatorChar
     if ($out.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or
         $out.Equals($repoRoot,[StringComparison]::OrdinalIgnoreCase)) {
