@@ -123,3 +123,9 @@ class ArtifactReceiptTests(unittest.TestCase):
                 rc=main(["--before",str(b),"--after",str(b)])
             self.assertEqual(rc,2)
             self.assertNotIn(str(b),err.getvalue())
+
+    def test_sha1_revision_supported(self):
+        before=fixture("BEFORE"); after=fixture("AFTER")
+        before["revision"]="d"*40
+        after["revision"]="d"*40
+        self.assertEqual(compare(before,after)["disk_continuity"],"DISK_CONTINUITY_MATCH")
