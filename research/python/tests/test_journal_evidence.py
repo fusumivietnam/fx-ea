@@ -116,3 +116,42 @@ class PatternDiagnosticsTests(unittest.TestCase):
         r=analyze_journal([""])
         self.assertEqual(len(r["unknown_network_diagnostics"]),7)
         self.assertEqual(sum(r["unknown_network_diagnostics"].values()),0)
+
+
+class VerifiedGrammarParityTests(unittest.TestCase):
+    def test_script_removed_result_code_count(self):
+        from journal_evidence import script_action
+        m = "script FxCoreTests (SYNTH,H1) removed (result code 0)"
+        self.assertEqual(script_action(m), "removed")
+        r=analyze_journal([row("Scripts",m)])
+        self.assertEqual(r["native_script_remove_count"],1)
+        self.assertEqual(r["native_script_other_count"],0)
+        self.assertEqual(r["release_gate"],"INCONCLUSIVE")
+
+    def test_script_nonzero_and_limits(self):
+        from journal_evidence import script_action
+        prefix = "script FxCoreTests (SYNTH,H1) "
+        for code in ("-1","2147483647","-2147483648"):
+            with self.subTest(code=code):
+                self.assertEqual(script_action(prefix+"removed (result code "+code+")"),"removed")
+        for suffix in ("removed (result code 2147483648)",
+                       "removed (result code -2147483649)",
+                       "removed (result code 0) extra",
+                       "loaded successfully (result code 0)"):
+            with self.subTest(suffix=suffix):
+                self.assertIsNone(script_action(prefix+suffix))
+
+    def test_environment_and_data_path_parity(self):
+        from journal_evidence import terminal_type
+        env="Windows 11 build 24567, 8 x Synthetic CPU, AVX2, 8 / 16 Gb memory, 30 / 200 Gb disk, GMT+7"
+        path=r"C:\Synthetic\MetaQuotes\Terminal\AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        self.assertEqual(terminal_type(env),"terminal_environment")
+        self.assertEqual(terminal_type(path),"terminal_data_path")
+        r=analyze_journal([row("Terminal",env)+row("Terminal",path)])
+        self.assertEqual(r["journal_schema_version"],2)
+        self.assertEqual(r["terminal_start_count"],0)
+
+    def test_terminal_nearmiss_stays_unknown(self):
+        from journal_evidence import terminal_type
+        self.assertEqual(terminal_type("Windows 11 build 24567 updated"),"terminal_other")
+        self.assertEqual(terminal_type(r"C:\Synthetic\MetaQuotes\Terminal\SHORT"),"terminal_other")
