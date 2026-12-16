@@ -48,6 +48,38 @@ try {
         Write-Host "PASS $($case.name)"
         $passed++
     }
-    Write-Host "ARTIFACT TESTS PASS: $passed/$($cases.Count)"
+    # New opt-in receipt path: confirm private capture, non-overwrite and fail-closed mismatch.
+    $m=Fixture
+    $m | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $e 'build-evidence.json') -Encoding UTF8
+    $before=Join-Path $root 'before-private.json'
+    $after=Join-Path $root 'after-private.json'
+    & $verify -EvidenceDirectory $e -TerminalDataDirectory $t -ExpectedCommit $rev -ReceiptPhase BEFORE -PrivateReceiptPath $before
+    & $verify -EvidenceDirectory $e -TerminalDataDirectory $t -ExpectedCommit $rev -ReceiptPhase AFTER -PrivateReceiptPath $after
+    $b=Get-Content -LiteralPath $before -Raw | ConvertFrom-Json
+    $a=Get-Content -LiteralPath $after -Raw | ConvertFrom-Json
+    if ($b.phase -cne 'BEFORE' -or $a.phase -cne 'AFTER' -or
+        $b.receipt_schema_version -ne 1 -or
+        $b.build_manifest_sha256 -cne $a.build_manifest_sha256 -or
+        @($b.targets).Count -ne 2 -or
+        $b.targets[0].sha256 -cne $a.targets[0].sha256) { throw 'FAIL opt-in receipt contract' }
+    Write-Host 'PASS private receipt capture'
+    $passed++
+    $failure=''
+    try { & $verify -EvidenceDirectory $e -TerminalDataDirectory $t -ExpectedCommit $rev -ReceiptPhase BEFORE -PrivateReceiptPath $before }
+    catch { $failure=$_.Exception.Message }
+    if ($failure -cne 'Private receipt already exists.') { throw 'FAIL receipt overwrite guard' }
+    Write-Host 'PASS receipt overwrite rejection'
+    $passed++
+    Add-Content -LiteralPath (Join-Path $t 'MQL5/Experts/ForexBots.ex5') -Value 'changed'
+    $never=Join-Path $root 'must-not-write.json'
+    $failure=''
+    try { & $verify -EvidenceDirectory $e -TerminalDataDirectory $t -ExpectedCommit $rev -ReceiptPhase AFTER -PrivateReceiptPath $never }
+    catch { $failure=$_.Exception.Message }
+    if ($failure -notlike 'Hash mismatch:*' -or (Test-Path -LiteralPath $never)) {
+        throw 'FAIL no receipt on verifier failure'
+    }
+    Write-Host 'PASS failed-verification receipt rejection'
+    $passed++
+    Write-Host "ARTIFACT TESTS PASS: $passed/$($cases.Count + 3)"
 }
 finally { if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force } }
