@@ -11,6 +11,7 @@ ROOT_KEYS = frozenset(("receipt_schema_version", "phase", "revision",
 TARGET_KEYS = frozenset(("target", "sha256"))
 TARGETS = ("Experts/ForexBots.ex5", "Scripts/FxCoreTests.ex5")
 SHA = re.compile(r"[0-9a-f]{64}")
+REVISION = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
 class ReceiptRejected(ValueError):
     """Invalid or untrusted receipt. Caller must not print raw input."""
@@ -30,7 +31,9 @@ def validate(data, phase):
         raise ReceiptRejected("invalid schema")
     if data["phase"] != phase:
         raise ReceiptRejected("invalid phase")
-    for field in ("revision", "build_manifest_sha256", "source_archive_sha256"):
+    if not isinstance(data["revision"], str) or not REVISION.fullmatch(data["revision"]):
+        raise ReceiptRejected("invalid revision")
+    for field in ("build_manifest_sha256", "source_archive_sha256"):
         if not isinstance(data[field], str) or not SHA.fullmatch(data[field]):
             raise ReceiptRejected("invalid digest")
     rows = data["targets"]
