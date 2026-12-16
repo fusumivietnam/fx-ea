@@ -12,7 +12,35 @@ AUTH = re.compile(r"'([0-9]{1,20})': authorized on ([^'\t\r\n]{1,128}) through [
 START = re.compile(r"[^\t\r\n]{1,128} build [0-9]{1,10} started for [^\t\r\n]{1,128}")
 STOP = re.compile(r"stopped with -?[0-9]{1,10}")
 SHUTDOWN = re.compile(r"shutdown with -?[0-9]{1,10}")
-SCRIPT = re.compile(r"script FxCoreTests \([^()\t\r\n]{1,128}\) (loaded successfully|removed)")
+SCRIPT = re.compile(r"script FxCoreTests \([^()\t\r\n]{1,128}\) (loaded successfully|removed(?: \(result code (-?[0-9]{1,10})\))?)")
+
+
+# Observed-shape classifiers are not proofs of a lifecycle transition.
+TERMINAL_ENVIRONMENT = re.compile(
+    r"Windows (?:10|11) build [0-9]{4,10}, [^\t\r\n]{1,384}, GMT[+-][0-9]{1,2}(?::[0-9]{2})?"
+)
+TERMINAL_DATA_PATH = re.compile(
+    r"[A-Za-z]:\\(?:[^\\\t\r\n]{1,100}\\)*MetaQuotes\\Terminal\\[0-9A-Fa-f]{32}"
+)
+
+def terminal_type(message):
+    for pattern, label in ((START, "terminal_start"), (STOP, "terminal_stop"),
+                           (SHUTDOWN, "terminal_shutdown"),
+                           (TERMINAL_ENVIRONMENT, "terminal_environment"),
+                           (TERMINAL_DATA_PATH, "terminal_data_path")):
+        if pattern.fullmatch(message):
+            return label
+    return "terminal_other"
+
+def script_action(message):
+    match = SCRIPT.fullmatch(message)
+    if match is None:
+        return None
+    if match[1] == "loaded successfully":
+        return "loaded" if match[2] is None else None
+    if match[2] is not None and not -(2**31) <= int(match[2]) < 2**31:
+        return None
+    return "removed"
 
 SCRIPT_OTHER = re.compile(r"script FxCoreTests \([^()\t\r\n]{1,128}\) [^\t\r\n]+")
 # Fixed lexical hints only; never promote these to connection events.
@@ -101,8 +129,8 @@ def analyze_journal(snapshots, *, _interval_sink=None) -> dict:
                     counts["ignored_line_count"] += 1
                 # Any terminal message may mark an unrecognized lifecycle transition.
                 pending = None
-            elif source == "Scripts" and (script := SCRIPT.fullmatch(message)):
-                key = "native_script_load_count" if script[1] == "loaded successfully" else "native_script_remove_count"
+            elif source == "Scripts" and (action := script_action(message)):
+                key = "native_script_load_count" if action == "loaded" else "native_script_remove_count"
                 counts[key] += 1
             else:
                 if source == "Scripts" and SCRIPT_OTHER.fullmatch(message):
