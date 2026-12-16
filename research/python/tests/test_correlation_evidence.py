@@ -72,7 +72,7 @@ def summary(clock="12:00:01.000",chart="SYNTH,H1"):
 class LifecycleCorrelationTests(unittest.TestCase):
     def test_startup_boundary(self):
         r=correlate(expert(INIT,"12:01:00.000")+expert(GAP,"12:01:00.001"),startup())
-        self.assertEqual(r["correlation_schema_version"],5)
+        self.assertEqual(r["correlation_schema_version"],6)
         self.assertEqual(r["init_startup"]["unique_candidate"],1)
         self.assertEqual(r["gap_startup"]["no_candidate"],1)
     def test_multiple_startups(self):
@@ -394,3 +394,76 @@ class PrivateBoundaryReviewTests(unittest.TestCase):
         r=private_review(e.encode(),j.encode())
         self.assertEqual(r["selected_records"],[
             {"journal_record":3,"type":"terminal_other","hint":"configuration","attributions":1}])
+
+
+class VerifiedShapeGrammarTests(unittest.TestCase):
+    """Synthetic shapes only: no private Journal messages or machine identifiers."""
+    ENV = "Windows 11 build 24567, 8 x Synthetic CPU, AVX2, 8 / 16 Gb memory, 30 / 200 Gb disk, GMT+7"
+    DATA = r"C:\Synthetic\MetaQuotes\Terminal\AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    REMOVE = "script FxCoreTests (SYNTH,H1) removed (result code 0)"
+
+    def test_environment_recognized_and_guard(self):
+        r=correlate(expert(INIT,"12:00:02.000"),startup()+row("Terminal",self.ENV,"12:00:01.000"))
+        self.assertEqual(r["correlation_schema_version"],6)
+        self.assertEqual(r["lifecycle_boundary_provenance"]["init_startup"]["terminal_environment"],1)
+        self.assertEqual(r["lifecycle_reasons"]["init_startup"]["boundary_blocked"],1)
+        self.assertEqual(r["init_startup"]["no_candidate"],1)
+
+    def test_path_recognized_and_guard(self):
+        r=correlate(expert(GAP,"12:00:02.000"),startup()+row("Terminal",self.DATA,"12:00:01.000"))
+        self.assertEqual(r["lifecycle_boundary_provenance"]["gap_startup"]["terminal_data_path"],1)
+        self.assertEqual(r["lifecycle_reasons"]["gap_startup"]["boundary_blocked"],1)
+
+    def test_environment_nearmiss_remains_unknown(self):
+        for msg in ("Windows 11 build 24567 updated",self.ENV+" changed","Windows 11 build x, GMT+7"):
+            with self.subTest(msg=msg):
+                r=correlate(expert(INIT,"12:00:02.000"),startup()+row("Terminal",msg,"12:00:01.000"))
+                self.assertEqual(r["lifecycle_boundary_provenance"]["init_startup"]["terminal_other"],1)
+
+    def test_path_nearmiss_remains_unknown(self):
+        for msg in (r"C:\Synthetic\MetaQuotes\Terminal\SHORT",self.DATA+"\\extra",r"D:\Other\Folder"):
+            with self.subTest(msg=msg):
+                r=correlate(expert(INIT,"12:00:02.000"),startup()+row("Terminal",msg,"12:00:01.000"))
+                self.assertEqual(r["lifecycle_boundary_provenance"]["init_startup"]["terminal_other"],1)
+
+    def test_script_result_zero_and_negative(self):
+        for suffix in ("removed (result code 0)","removed (result code -5)","removed"):
+            with self.subTest(suffix=suffix):
+                j=load()+row("Scripts","script FxCoreTests (SYNTH,H1) "+suffix,"12:00:01.000")
+                r=correlate(summary(),j)
+                self.assertEqual(r["lifecycle_boundary_provenance"]["summary_script_load"]["script_removed"],1)
+                self.assertEqual(r["lifecycle_reasons"]["summary_script_load"]["equal_lifecycle_boundary"],1)
+                self.assertEqual(r["summary_script_load"]["unavailable"],1)
+
+    def test_script_invalid_suffix_stays_unknown(self):
+        for suffix in ("removed (result code 2147483648)","removed (result code -2147483649)",
+                       "removed (result code 0) trailing","loaded successfully (result code 0)"):
+            with self.subTest(suffix=suffix):
+                j=load()+row("Scripts","script FxCoreTests (SYNTH,H1) "+suffix,"12:00:01.000")
+                r=correlate(summary(),j)
+                self.assertEqual(r["lifecycle_boundary_provenance"]["summary_script_load"]["script_other"],1)
+
+    def test_private_recognized_excluded(self):
+        from correlation_evidence import private_review
+        j=startup()+row("Terminal",self.ENV,"12:00:00.500")+row("Terminal",self.DATA,"12:00:00.700")
+        r=private_review(expert(INIT,"12:00:01.000").encode(),j.encode())
+        self.assertEqual(r["selected_record_count"],0)
+        self.assertEqual(r["correlation"]["init_startup"]["no_candidate"],1)
+
+    def test_private_script_recognized_excluded(self):
+        from correlation_evidence import private_review
+        j=load()+row("Scripts",self.REMOVE,"12:00:01.000")
+        r=private_review(summary().encode(),j.encode())
+        self.assertEqual(r["selected_record_count"],0)
+        self.assertEqual(r["correlation"]["summary_script_load"]["unavailable"],1)
+
+    def test_mixed_recognized_same_clock(self):
+        j=startup()+row("Terminal",self.ENV,"12:00:00.500")+row("Terminal",self.DATA,"12:00:00.500")
+        r=correlate(expert(INIT,"12:00:01.000"),j)
+        self.assertEqual(r["lifecycle_boundary_provenance"]["init_startup"]["mixed_types"],1)
+
+    def test_recognized_classification_no_private_output(self):
+        import json
+        r=correlate(expert(INIT,"12:00:01.000"),startup()+row("Terminal",self.DATA,"12:00:00.500"))
+        self.assertNotIn(self.DATA,json.dumps(r))
+        self.assertEqual(r["release_gate"],"INCONCLUSIVE")
