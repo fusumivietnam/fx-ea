@@ -119,12 +119,9 @@ def analyze_journal(snapshots, *, _interval_sink=None) -> dict:
                     diagnostics[_network_hint(message)] += 1
                     pending = None
             elif source == "Terminal":
-                if START.fullmatch(message):
-                    counts["terminal_start_count"] += 1
-                elif STOP.fullmatch(message):
-                    counts["terminal_stop_count"] += 1
-                elif SHUTDOWN.fullmatch(message):
-                    counts["terminal_shutdown_count"] += 1
+                label = terminal_type(message)
+                if label in ("terminal_start", "terminal_stop", "terminal_shutdown"):
+                    counts[label + "_count"] += 1
                 else:
                     counts["ignored_line_count"] += 1
                 # Any terminal message may mark an unrecognized lifecycle transition.
