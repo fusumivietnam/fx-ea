@@ -244,7 +244,7 @@ class BoundaryProvenanceTests(unittest.TestCase):
 class UnknownBoundaryHintTests(unittest.TestCase):
     def check_hint(self, e, j, group, source, hint):
         r = correlate(e,j)
-        self.assertEqual(r["correlation_schema_version"],5)
+        self.assertEqual(r["correlation_schema_version"],6)
         self.assertEqual(r["lifecycle_unknown_hint_schema_version"],1)
         h = r["lifecycle_unknown_boundary_hints"][group][source]
         self.assertEqual(sum(h.values()),1)
