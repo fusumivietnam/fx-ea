@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sys
 
-from journal_evidence import analyze_journal, START, STOP, SHUTDOWN, SCRIPT, SCRIPT_OTHER
+from journal_evidence import analyze_journal, SCRIPT_OTHER, terminal_type, script_action
 from mt5_evidence import (LIMIT, SOURCE, GAP, SLOW, INIT, NATIVE_SOURCE,
                           NATIVE_SUMMARY, _clock_ms, _time, decode_snapshot)
 
@@ -80,6 +80,7 @@ def _proximity(clock, starts, boundaries, valid, extra_boundaries=()):
 
 
 BOUNDARY_TYPES = ("terminal_start", "terminal_stop", "terminal_shutdown",
+                  "terminal_environment", "terminal_data_path",
                   "terminal_other", "script_removed", "script_other", "mixed_types")
 TIE_TYPES = ("candidate_only", "primary_only", "terminal_only",
              "multiple_kinds", "none", "invalid_pair")
@@ -119,13 +120,6 @@ def _unknown_hint_counts():
                                  + ("other", "mixed_hints"), 0)
             for source, pairs in UNKNOWN_HINTS.items()}
 
-
-def _terminal_type(message):
-    for pattern, label in ((START, "terminal_start"), (STOP, "terminal_stop"),
-                           (SHUTDOWN, "terminal_shutdown")):
-        if pattern.fullmatch(message):
-            return label
-    return "terminal_other"
 
 def _contains_clock(markers, clock):
     i = bisect_left(markers, clock)
@@ -209,7 +203,7 @@ def correlate(experts: str, journal: str, *, _selection_sink=None) -> dict:
             continue
         if source == "Terminal":
             all_terminal.append(clock)
-            label = _terminal_type(message)
+            label = terminal_type(message)
             terminal_types.setdefault(clock, set()).add(label)
             if label == "terminal_start":
                 startups.append(clock)
@@ -220,11 +214,11 @@ def correlate(experts: str, journal: str, *, _selection_sink=None) -> dict:
                     terminal_hints.setdefault(clock, set()).add(_unknown_hint(label, message))
         elif source == "Scripts" and SCRIPT_OTHER.fullmatch(message):
             chart = message[len("script FxCoreTests "):].split(")", 1)[0] + ")"
-            m = SCRIPT.fullmatch(message)
-            target = loads if m and m[1] == "loaded successfully" else script_boundaries
+            action = script_action(message)
+            target = loads if action == "loaded" else script_boundaries
             target.setdefault(chart, []).append(clock)
             if target is script_boundaries:
-                label = "script_removed" if m and m[1] == "removed" else "script_other"
+                label = "script_removed" if action == "removed" else "script_other"
                 script_types.setdefault(chart, {}).setdefault(clock, set()).add(label)
                 if label == "script_other":
                     suffix = message.split(")", 1)[1].lstrip()
@@ -278,7 +272,7 @@ def correlate(experts: str, journal: str, *, _selection_sink=None) -> dict:
                 hints[kind][label][hint] += 1
                 if _selection_sink is not None:
                     _selection_sink(label, selected, chart if label == "script_other" else None)
-    return {"correlation_schema_version":5, "lifecycle_reason_schema_version":1,
+    return {"correlation_schema_version":6, "lifecycle_reason_schema_version":1,
             "lifecycle_unknown_hint_schema_version":1,
             "lifecycle_unknown_boundary_hints":hints,
             "lifecycle_boundary_schema_version":1,
@@ -317,9 +311,9 @@ def private_review(experts_raw: bytes, journal_raw: bytes) -> dict:
             continue
         clock = _clock_ms(fields[2])
         source, message = fields[3:]
-        if source == "Terminal" and _terminal_type(message) == "terminal_other":
+        if source == "Terminal" and terminal_type(message) == "terminal_other":
             label, chart, content = "terminal_other", None, message
-        elif source == "Scripts" and SCRIPT_OTHER.fullmatch(message) and not SCRIPT.fullmatch(message):
+        elif source == "Scripts" and SCRIPT_OTHER.fullmatch(message) and script_action(message) is None:
             label = "script_other"
             chart = message[len("script FxCoreTests "):].split(")", 1)[0] + ")"
             content = message.split(")", 1)[1].lstrip()
