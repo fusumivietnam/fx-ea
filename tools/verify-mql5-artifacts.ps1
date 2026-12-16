@@ -48,10 +48,6 @@ foreach ($target in $targets) {
     $verified += [pscustomobject]@{Target=$binary;SHA256=$row.ex5_sha256;Result='PASS'}
     $receiptTargets += [ordered]@{target=$binary.Replace([IO.Path]::DirectorySeparatorChar,'/');sha256=$row.ex5_sha256.ToLowerInvariant()}
 }
-Write-Host "REVISION: $ExpectedCommit"
-$verified | Format-Table -AutoSize
-Write-Host 'ARTIFACT VERIFICATION PASS: 2/2'
-Write-Host 'DISK FILES ONLY - NATIVE RUNTIME NOT VERIFIED'
 
 if ($PrivateReceiptPath) {
     # Opt-in only. Never write any evidence into the public repository checkout.
@@ -82,3 +78,7 @@ if ($PrivateReceiptPath) {
     } finally { $stream.Dispose() }
     Write-Host 'PRIVATE DISK RECEIPT WRITTEN - DO NOT PUBLISH'
 }
+Write-Host "REVISION: $ExpectedCommit"
+$verified | Format-Table -AutoSize
+Write-Host 'ARTIFACT VERIFICATION PASS: 2/2'
+Write-Host 'DISK FILES ONLY - NATIVE RUNTIME NOT VERIFIED'
