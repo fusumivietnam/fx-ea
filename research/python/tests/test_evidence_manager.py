@@ -140,3 +140,10 @@ class EvidenceManagerTests(unittest.TestCase):
             with contextlib.redirect_stdout(output), self.assertRaises(em.ManagerError):
                 em.action("3",self.paths)
             self.assertNotIn("RECEIPT CREATED",output.getvalue())
+
+    def test_powershell_synthetic_menu_uses_file_not_shell(self):
+        with patch.object(em,"_run",return_value="") as runner:
+            em.action("8",self.paths)
+            argv=runner.call_args.args[0]
+            self.assertEqual(argv[:4], ["powershell.exe","-NoProfile","-NonInteractive","-File"])
+            self.assertTrue(argv[-1].endswith("test-mql5-artifacts.ps1"))
