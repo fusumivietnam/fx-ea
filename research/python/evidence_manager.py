@@ -171,7 +171,11 @@ def action(choice, paths, input_fn=input):
     elif choice == "6":
         _run([sys.executable, "-m", "unittest", "discover", "-s",
               str(ROOT / "research" / "python" / "tests"), "-p", "test_*.py"], timeout=180)
-        print("PYTHON REGRESSION PASS. Windows PowerShell tests are separate.")
+        print("PYTHON REGRESSION PASS.")
+    elif choice == "8":
+        _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
+              str(ROOT / "tests" / "test-mql5-artifacts.ps1")], timeout=180)
+        print("POWERSHELL SYNTHETIC TESTS PASS.")
     else:
         raise ManagerError("Unknown menu choice.")
 
@@ -181,7 +185,7 @@ def main():
         print("Windows host required.")
         return 2
     while True:
-        print("\n1 Status | 2 Verify EX5 | 3 BEFORE | 4 AFTER | 5 Compare | 6 Python tests | 7 Configure | 0 Exit")
+        print("\n1 Status | 2 Verify EX5 | 3 BEFORE | 4 AFTER | 5 Compare | 6 Python tests | 7 Configure | 8 PowerShell tests | 0 Exit")
         try:
             choice = input("Select: ").strip()
         except (EOFError, KeyboardInterrupt):
