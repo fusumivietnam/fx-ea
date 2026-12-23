@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from artifact_receipt import load_receipt, validate, ReceiptRejected
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools" / "verify-mql5-artifacts.ps1"
@@ -123,6 +124,12 @@ def _verification(paths, phase=None):
             raise ManagerError("Receipt already exists; will not overwrite.")
         argv.extend(["-ReceiptPhase", phase, "-PrivateReceiptPath", str(target)])
     _run(argv, timeout=180)
+    if phase is not None:
+        # Do not claim capture merely because PowerShell returned success.
+        try:
+            validate(load_receipt(target), phase)
+        except (OSError, ReceiptRejected, ValueError) as exc:
+            raise ManagerError("Private receipt missing or invalid after verification.") from exc
     print("ARTIFACT DISK VERIFICATION PASS: 2/2")
     if phase:
         print(phase + " RECEIPT CREATED (PRIVATE).")
