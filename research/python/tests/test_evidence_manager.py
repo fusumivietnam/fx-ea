@@ -147,3 +147,66 @@ class EvidenceManagerTests(unittest.TestCase):
             argv=runner.call_args.args[0]
             self.assertEqual(argv[:4], ["powershell.exe","-NoProfile","-NonInteractive","-File"])
             self.assertTrue(argv[-1].endswith("test-mql5-artifacts.ps1"))
+
+    def log_pair(self):
+        experts = self.private / "experts" / "20261223.log"
+        journal = self.private / "journal" / "20261223.log"
+        experts.parent.mkdir(exist_ok=True)
+        journal.parent.mkdir(exist_ok=True)
+        experts.write_text("synthetic")
+        journal.write_text("synthetic")
+        return experts, journal
+
+    def test_log_pair_valid_no_private_output(self):
+        experts, journal = self.log_pair()
+        prompts = iter((str(experts), str(journal), "YES"))
+        report = json.dumps({"correlation_schema_version":6,"clock_pair_status":"CANDIDATE",
+                             "artifact_linkage":"UNVERIFIED","release_gate":"INCONCLUSIVE",
+                             "paired_intervals":1})
+        with patch.object(em,"_run",return_value=report) as runner:
+            output=io.StringIO()
+            with contextlib.redirect_stdout(output):
+                em.action("9", self.paths, input_fn=lambda _: next(prompts))
+            self.assertIn("NOT COMPLETENESS PROOF",output.getvalue())
+            self.assertNotIn(str(self.private),output.getvalue())
+            self.assertIn("--same-terminal-clock",runner.call_args.args[0])
+
+    def test_log_pair_requires_matching_dates(self):
+        experts, journal = self.log_pair()
+        other=journal.with_name("20261222.log")
+        journal.rename(other)
+        prompts=iter((str(experts),str(other),"YES"))
+        with patch.object(em,"_run") as runner, self.assertRaises(em.ManagerError):
+            em.action("9",self.paths,input_fn=lambda _: next(prompts))
+        runner.assert_not_called()
+
+    def test_log_pair_requires_clock_confirmation(self):
+        experts, journal = self.log_pair()
+        prompts=iter((str(experts),str(journal),"NO"))
+        with patch.object(em,"_run") as runner, self.assertRaises(em.ManagerError):
+            em.action("9",self.paths,input_fn=lambda _: next(prompts))
+        runner.assert_not_called()
+
+    def test_log_pair_rejects_missing_and_same_file(self):
+        experts, journal = self.log_pair()
+        for second in (experts, self.private/"missing.log"):
+            prompts=iter((str(experts),str(second),"YES"))
+            with self.subTest(second=second.name), patch.object(em,"_run") as runner:
+                with self.assertRaises(em.ManagerError):
+                    em.action("9",self.paths,input_fn=lambda _: next(prompts))
+                runner.assert_not_called()
+
+    def test_log_pair_rejects_optimistic_report(self):
+        experts, journal=self.log_pair()
+        for report in ({"correlation_schema_version":6,"clock_pair_status":"VERIFIED",
+                        "artifact_linkage":"VERIFIED","release_gate":"PASS","paired_intervals":1},
+                       {"correlation_schema_version":6,"clock_pair_status":"CANDIDATE",
+                        "artifact_linkage":"UNVERIFIED","release_gate":"INCONCLUSIVE",
+                        "paired_intervals":True},
+                       {"correlation_schema_version":5,"clock_pair_status":"CANDIDATE",
+                        "artifact_linkage":"UNVERIFIED","release_gate":"INCONCLUSIVE",
+                        "paired_intervals":0}):
+            prompts=iter((str(experts),str(journal),"YES"))
+            with self.subTest(report=report),patch.object(em,"_run",return_value=json.dumps(report)):
+                with self.assertRaises(em.ManagerError):
+                    em.action("9",self.paths,input_fn=lambda _: next(prompts))
