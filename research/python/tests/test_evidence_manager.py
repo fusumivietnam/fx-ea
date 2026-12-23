@@ -80,7 +80,21 @@ class EvidenceManagerTests(unittest.TestCase):
 
     def test_after_runs_existing_verifier_only_when_confirmed(self):
         (self.private/"before.json").write_text("{}")
-        with patch.object(em,"_terminal_closed"),patch.object(em,"_run",return_value="") as runner:
+        def fake_verifier(argv, timeout=120):
+            target = self.private / "after.json"
+            target.write_text(json.dumps({
+                "receipt_schema_version": 1,
+                "phase": "AFTER",
+                "revision": "f"*64,
+                "build_manifest_sha256": "a"*64,
+                "source_archive_sha256": "b"*64,
+                "targets": [
+                    {"target":"Experts/ForexBots.ex5","sha256":"c"*64},
+                    {"target":"Scripts/FxCoreTests.ex5","sha256":"d"*64},
+                ],
+            }))
+            return ""
+        with patch.object(em,"_terminal_closed"),patch.object(em,"_run",side_effect=fake_verifier) as runner:
             em.action("4",self.paths,input_fn=lambda _: "YES")
             self.assertEqual(runner.call_count,1)
             argv=runner.call_args.args[0]
@@ -119,3 +133,10 @@ class EvidenceManagerTests(unittest.TestCase):
         with patch.object(em.os,"name","posix"):
             with self.assertRaises(em.ManagerError):
                 em._terminal_closed()
+
+    def test_success_exit_missing_receipt_must_reject(self):
+        with patch.object(em,"_terminal_closed"),patch.object(em,"_run",return_value=""):
+            output=io.StringIO()
+            with contextlib.redirect_stdout(output), self.assertRaises(em.ManagerError):
+                em.action("3",self.paths)
+            self.assertNotIn("RECEIPT CREATED",output.getvalue())
