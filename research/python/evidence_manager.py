@@ -135,6 +135,43 @@ def _verification(paths, phase=None):
         print(phase + " RECEIPT CREATED (PRIVATE).")
     print("RUNTIME IDENTITY UNVERIFIED; RELEASE INCONCLUSIVE.")
 
+def review_log_pair(input_fn=input):
+    """Read-only, explicit same-day snapshots; never order/runtime proof."""
+    from correlation_evidence import validate_paths
+    experts = Path(input_fn("Private Experts snapshot: ").strip()).expanduser().resolve()
+    journal = Path(input_fn("Private Journal snapshot: ").strip()).expanduser().resolve()
+    if (not experts.is_file() or not journal.is_file()
+            or experts == journal):
+        raise ManagerError("Private log snapshots missing or invalid.")
+    _outside_repo(experts)
+    _outside_repo(journal)
+    try:
+        validate_paths(experts, journal)
+    except (ValueError, OSError) as exc:
+        raise ManagerError("Invalid same-day private snapshot pair.") from exc
+    if input_fn("Same Terminal and comparable local clocks? Type YES: ").strip() != "YES":
+        raise ManagerError("Paired-log review cancelled; clock assertion missing.")
+    out = _run([sys.executable, str(ROOT / "research" / "python" / "correlation_evidence.py"),
+                "--experts", str(experts), "--journal", str(journal),
+                "--same-terminal-clock"], timeout=180)
+    try:
+        data = json.loads(out)
+    except (ValueError, TypeError) as exc:
+        raise ManagerError("Paired-log report invalid.") from exc
+    if (not isinstance(data, dict) or type(data.get("correlation_schema_version")) is not int
+            or data["correlation_schema_version"] != 6
+            or data.get("clock_pair_status") not in ("CANDIDATE", "UNAVAILABLE")
+            or data.get("artifact_linkage") != "UNVERIFIED"
+            or data.get("release_gate") != "INCONCLUSIVE"
+            or type(data.get("paired_intervals")) is not int
+            or data["paired_intervals"] < 0):
+        raise ManagerError("Paired-log report failed conservative schema checks.")
+    print("LOG_PAIR_REVIEW_ACCEPTED (NOT COMPLETENESS PROOF).")
+    print("CLOCK_PAIR:", data["clock_pair_status"])
+    print("ARTIFACT LINKAGE UNVERIFIED; RELEASE INCONCLUSIVE.")
+    print("NO-TRADE PROOF: NOT ESTABLISHED BY LOG PAIR.")
+
+
 def action(choice, paths, input_fn=input):
     if choice == "1":
         print("MANIFEST: PRESENT; installed EX5 paths: PRESENT.")
@@ -176,6 +213,8 @@ def action(choice, paths, input_fn=input):
         _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
               str(ROOT / "tests" / "test-mql5-artifacts.ps1")], timeout=180)
         print("POWERSHELL SYNTHETIC TESTS PASS.")
+    elif choice == "9":
+        review_log_pair(input_fn)
     else:
         raise ManagerError("Unknown menu choice.")
 
@@ -185,7 +224,7 @@ def main():
         print("Windows host required.")
         return 2
     while True:
-        print("\n1 Status | 2 Verify EX5 | 3 BEFORE | 4 AFTER | 5 Compare | 6 Python tests | 7 Configure | 8 PowerShell tests | 0 Exit")
+        print("\n1 Status | 2 Verify EX5 | 3 BEFORE | 4 AFTER | 5 Compare | 6 Python tests | 7 Configure | 8 PowerShell tests | 9 Review private logs | 0 Exit")
         try:
             choice = input("Select: ").strip()
         except (EOFError, KeyboardInterrupt):
