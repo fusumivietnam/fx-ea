@@ -176,9 +176,20 @@ def review_log_pair(input_fn=input):
     except OSError as exc:
         raise ManagerError("Private snapshot structure unavailable.") from exc
     structure = assess_pair(eraw, jraw)
+    from session_coverage import assess_session
+    from mt5_evidence import decode_snapshot
+    coverage = {"session_coverage": "COVERAGE_UNVERIFIED"}
+    if structure["snapshot_structure"] == "STRUCTURAL_CANDIDATE":
+        try:
+            coverage = assess_session(decode_snapshot(eraw), decode_snapshot(jraw),
+                                      snapshot_structure=structure["snapshot_structure"],
+                                      clock_pair_status=data["clock_pair_status"])
+        except (ValueError, UnicodeError, TypeError):
+            pass
     print("LOG_PAIR_REVIEW_ACCEPTED (NOT COMPLETENESS PROOF).")
     print("SNAPSHOT_STRUCTURE:", structure["snapshot_structure"])
     print("SNAPSHOT_COMPLETENESS: UNVERIFIED")
+    print("SESSION_COVERAGE:", coverage["session_coverage"])
     print("CLOCK_PAIR:", data["clock_pair_status"])
     print("ARTIFACT LINKAGE UNVERIFIED; RELEASE INCONCLUSIVE.")
     print("NO-TRADE PROOF: NOT ESTABLISHED BY LOG PAIR.")
