@@ -210,3 +210,31 @@ class EvidenceManagerTests(unittest.TestCase):
             with self.subTest(report=report),patch.object(em,"_run",return_value=json.dumps(report)):
                 with self.assertRaises(em.ManagerError):
                     em.action("9",self.paths,input_fn=lambda _: next(prompts))
+
+    def test_menu9_structural_candidate_without_completeness_claim(self):
+        experts, journal = self.log_pair()
+        line = "AA\\t0\\t10:06:29.438\\tExperts\\tFXTEST PASS aligned\\n"
+        experts.write_text(line, encoding="utf-8")
+        journal.write_text(line, encoding="utf-8")
+        report = json.dumps({"correlation_schema_version":6,"clock_pair_status":"CANDIDATE",
+                             "artifact_linkage":"UNVERIFIED","release_gate":"INCONCLUSIVE",
+                             "paired_intervals":1})
+        prompts = iter((str(experts),str(journal),"YES"))
+        out=io.StringIO()
+        with patch.object(em,"_run",return_value=report), contextlib.redirect_stdout(out):
+            em.action("9",self.paths,input_fn=lambda _:next(prompts))
+        self.assertIn("SNAPSHOT_STRUCTURE: STRUCTURAL_CANDIDATE",out.getvalue())
+        self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",out.getvalue())
+        self.assertNotIn(str(self.private),out.getvalue())
+
+    def test_menu9_invalid_structural_input_is_not_completeness(self):
+        experts, journal = self.log_pair()
+        report = json.dumps({"correlation_schema_version":6,"clock_pair_status":"CANDIDATE",
+                             "artifact_linkage":"UNVERIFIED","release_gate":"INCONCLUSIVE",
+                             "paired_intervals":1})
+        prompts=iter((str(experts),str(journal),"YES"))
+        out=io.StringIO()
+        with patch.object(em,"_run",return_value=report),contextlib.redirect_stdout(out):
+            em.action("9",self.paths,input_fn=lambda _:next(prompts))
+        self.assertIn("SNAPSHOT_STRUCTURE: STRUCTURAL_UNAVAILABLE",out.getvalue())
+        self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",out.getvalue())
