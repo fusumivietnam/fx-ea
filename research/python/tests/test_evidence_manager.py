@@ -213,7 +213,7 @@ class EvidenceManagerTests(unittest.TestCase):
 
     def test_menu9_structural_candidate_without_completeness_claim(self):
         experts, journal = self.log_pair()
-        line = "AA\\t0\\t10:06:29.438\\tExperts\\tFXTEST PASS aligned\\n"
+        line = "AA\t0\t10:06:29.438\tExperts\tFXTEST PASS aligned\n"
         experts.write_text(line, encoding="utf-8")
         journal.write_text(line, encoding="utf-8")
         report = json.dumps({"correlation_schema_version":6,"clock_pair_status":"CANDIDATE",
