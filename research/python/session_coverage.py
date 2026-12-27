@@ -6,13 +6,15 @@ from journal_evidence import terminal_type
 from mt5_evidence import _clock_ms, SOURCE, INIT, OBS, SYNC
 
 def _rows(text):
+    previous = None
     for line in text.splitlines():
         parts = line.split("\t", 4)
         if len(parts) != 5:
             raise ValueError("malformed row")
         clock = _clock_ms(parts[2])
-        if clock is None:
-            raise ValueError("invalid clock")
+        if clock is None or (previous is not None and clock < previous):
+            raise ValueError("invalid or regressing clock")
+        previous = clock
         yield clock, parts[3], parts[4]
 
 def assess_session(experts: str, journal: str, *, snapshot_structure: str,
