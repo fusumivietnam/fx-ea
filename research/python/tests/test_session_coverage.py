@@ -27,11 +27,16 @@ class SessionCoverageTests(unittest.TestCase):
                          "COVERAGE_UNVERIFIED")
 
     def test_partial_boundaries_incomplete(self):
-        for journal in (START,STOP,START+START+STOP,START+STOP+STOP,
-                        STOP+START,START+STOP+START):
+        for journal in (START,STOP,START+START+STOP,START+STOP+STOP):
             with self.subTest(journal=journal):
                 self.assertEqual(self.outcome(j=journal)["session_coverage"],
                                  "COVERAGE_INCOMPLETE")
+
+    def test_regressing_clock_is_unverified(self):
+        for journal in (STOP+START, START+STOP+START):
+            with self.subTest(journal=journal):
+                self.assertEqual(self.outcome(j=journal)["session_coverage"],
+                                 "COVERAGE_UNVERIFIED")
 
     def test_missing_init_or_emissions_incomplete(self):
         for experts in (OBS+SYNC,INIT+OBS,INIT+SYNC,INIT):
