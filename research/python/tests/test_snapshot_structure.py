@@ -15,8 +15,8 @@ class SnapshotStructureTests(unittest.TestCase):
 
     def test_empty_and_partial(self):
         for raw in (b"", b"AA\t0\t10:06:29.438\tScripts\tloaded", b"AA\t0\t"):
-            with self.subTest(raw=raw), self.assertEqual(assess(raw),"STRUCTURAL_UNAVAILABLE"):
-                pass
+            with self.subTest(raw=raw):
+                self.assertEqual(assess(raw),"STRUCTURAL_UNAVAILABLE")
 
     def test_bad_columns(self):
         for value in ("AA\t0\t10:06:29.438\tScripts\n",
