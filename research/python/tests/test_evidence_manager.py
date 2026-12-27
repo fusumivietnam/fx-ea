@@ -238,3 +238,35 @@ class EvidenceManagerTests(unittest.TestCase):
             em.action("9",self.paths,input_fn=lambda _:next(prompts))
         self.assertIn("SNAPSHOT_STRUCTURE: STRUCTURAL_UNAVAILABLE",out.getvalue())
         self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",out.getvalue())
+
+    def test_menu9_session_coverage_fixed_output(self):
+        experts, journal = self.log_pair()
+        experts.write_text(
+            "AA\\t0\\t10:01:00.000\\tForexBots (EURUSD,M1)\\tFX-EA observation only; orders disabled\\n"
+            "AA\\t0\\t10:02:00.000\\tForexBots (EURUSD,M1)\\tFXOBS symbol=EURUSD bar=2026.12.23 10:01 spread_points=12.00\\n"
+            "AA\\t0\\t10:02:00.001\\tForexBots (EURUSD,M1)\\tFXSYNC bar=2026.12.23 10:01 symbols=1\\n")
+        journal.write_text(
+            "AA\\t0\\t10:00:00.000\\tTerminal\\tMetaTrader 5 build 6380 started for Windows\\n"
+            "AA\\t0\\t10:20:00.000\\tTerminal\\tstopped with 0\\n")
+        report=json.dumps({"correlation_schema_version":6,"clock_pair_status":"CANDIDATE",
+                           "artifact_linkage":"UNVERIFIED","release_gate":"INCONCLUSIVE",
+                           "paired_intervals":0})
+        prompts=iter((str(experts),str(journal),"YES"))
+        output=io.StringIO()
+        with patch.object(em,"_run",return_value=report),contextlib.redirect_stdout(output):
+            em.action("9",self.paths,input_fn=lambda _:next(prompts))
+        self.assertIn("SESSION_COVERAGE: COVERAGE_CANDIDATE",output.getvalue())
+        self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",output.getvalue())
+        self.assertNotIn(str(self.private),output.getvalue())
+
+    def test_menu9_missing_boundaries_never_reports_full_coverage(self):
+        experts, journal = self.log_pair()
+        report=json.dumps({"correlation_schema_version":6,"clock_pair_status":"CANDIDATE",
+                           "artifact_linkage":"UNVERIFIED","release_gate":"INCONCLUSIVE",
+                           "paired_intervals":0})
+        prompts=iter((str(experts),str(journal),"YES"))
+        output=io.StringIO()
+        with patch.object(em,"_run",return_value=report),contextlib.redirect_stdout(output):
+            em.action("9",self.paths,input_fn=lambda _:next(prompts))
+        self.assertIn("SESSION_COVERAGE: COVERAGE_UNVERIFIED",output.getvalue())
+        self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",output.getvalue())
