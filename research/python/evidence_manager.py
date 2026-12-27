@@ -166,7 +166,19 @@ def review_log_pair(input_fn=input):
             or type(data.get("paired_intervals")) is not int
             or data["paired_intervals"] < 0):
         raise ManagerError("Paired-log report failed conservative schema checks.")
+    from snapshot_structure import assess_pair
+    from mt5_evidence import LIMIT
+    try:
+        with experts.open("rb") as stream:
+            eraw = stream.read(LIMIT + 1)
+        with journal.open("rb") as stream:
+            jraw = stream.read(LIMIT + 1)
+    except OSError as exc:
+        raise ManagerError("Private snapshot structure unavailable.") from exc
+    structure = assess_pair(eraw, jraw)
     print("LOG_PAIR_REVIEW_ACCEPTED (NOT COMPLETENESS PROOF).")
+    print("SNAPSHOT_STRUCTURE:", structure["snapshot_structure"])
+    print("SNAPSHOT_COMPLETENESS: UNVERIFIED")
     print("CLOCK_PAIR:", data["clock_pair_status"])
     print("ARTIFACT LINKAGE UNVERIFIED; RELEASE INCONCLUSIVE.")
     print("NO-TRADE PROOF: NOT ESTABLISHED BY LOG PAIR.")
