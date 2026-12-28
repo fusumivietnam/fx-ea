@@ -1,14 +1,16 @@
-"""Private bounded marker segmentation, not authenticated terminal sessions (#15).
+"""Private marker-segment diagnostics; no authenticated MT5 session proof (#15).
 
-Never expose private timestamps, raw messages, counts or inferred process IDs.
+No private timestamps, raw messages, account data, paths, hashes or counts
+escape this pure function. Reason precedence is specified in EVIDENCE_PIPELINE.
 """
 from journal_evidence import terminal_type
 from mt5_evidence import SOURCE, INIT, OBS, SYNC
 from session_coverage import _rows
 
+
 def assess_segments(experts: str, journal: str, *, snapshot_structure: str,
                     clock_pair_status: str) -> dict:
-    outcome = "SEGMENTS_UNVERIFIED"
+    outcome, reason = "SEGMENTS_UNVERIFIED", "INPUT_UNVERIFIED"
     if (snapshot_structure == "STRUCTURAL_CANDIDATE"
             and clock_pair_status == "CANDIDATE"):
         try:
@@ -17,7 +19,8 @@ def assess_segments(experts: str, journal: str, *, snapshot_structure: str,
             intervals = []
             open_start = None
             recognized = False
-            ambiguous = False
+            overlap = False
+            orphan = False
             for clock, src, message in jrows:
                 if src != "Terminal":
                     continue
@@ -25,21 +28,29 @@ def assess_segments(experts: str, journal: str, *, snapshot_structure: str,
                 if label == "terminal_start":
                     recognized = True
                     if open_start is not None:
-                        ambiguous = True
-                    open_start = clock
+                        overlap = True
+                        # Do not silently claim a matched interval for this pair.
+                    else:
+                        open_start = clock
                 elif label in ("terminal_stop", "terminal_shutdown"):
                     recognized = True
                     if open_start is None or clock <= open_start:
-                        ambiguous = True
-                    else:
+                        orphan = True
+                    elif not overlap:
                         intervals.append((open_start, clock))
                     open_start = None
             if open_start is not None:
-                ambiguous = True
-            if recognized:
+                orphan = True
+            if not recognized:
+                reason = "NO_BOUNDARIES"
+            elif overlap:
+                outcome, reason = "SEGMENTS_PARTIAL", "OVERLAPPING_START"
+            elif orphan:
+                outcome, reason = "SEGMENTS_PARTIAL", "ORPHAN_BOUNDARY"
+            else:
                 outcome = "SEGMENTS_PARTIAL"
-                required = {"init", "obs", "sync"}
                 covered = [set() for _ in intervals]
+                event_outside = False
                 for clock, src, message in erows:
                     if not SOURCE.fullmatch(src):
                         continue
@@ -51,11 +62,17 @@ def assess_segments(experts: str, journal: str, *, snapshot_structure: str,
                     matching = [i for i, (start, end) in enumerate(intervals)
                                 if start < clock < end]
                     if len(matching) != 1:
-                        ambiguous = True
+                        event_outside = True
                     else:
                         covered[matching[0]].add(kind)
-                if intervals and not ambiguous and all(required <= kinds for kinds in covered):
-                    outcome = "SEGMENTS_ALIGNED"
+                if event_outside:
+                    reason = "EVENT_OUTSIDE_SEGMENTS"
+                elif not intervals or any(
+                        not {"init", "obs", "sync"} <= kinds for kinds in covered):
+                    reason = "MISSING_SEGMENT_EVENTS"
+                else:
+                    outcome, reason = "SEGMENTS_ALIGNED", "MARKERS_ALIGNED"
         except (ValueError, TypeError):
-            outcome = "SEGMENTS_UNVERIFIED"
-    return {"segmented_coverage": outcome, "snapshot_completeness": "UNVERIFIED"}
+            outcome, reason = "SEGMENTS_UNVERIFIED", "INPUT_UNVERIFIED"
+    return {"segmented_coverage": outcome, "segmented_reason": reason,
+            "snapshot_completeness": "UNVERIFIED"}
