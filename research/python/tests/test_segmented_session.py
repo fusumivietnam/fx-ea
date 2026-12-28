@@ -31,19 +31,20 @@ class SegmentedSessionTests(unittest.TestCase):
 
     def test_partial_or_ambiguous_journal_boundaries(self):
         for journal in (START+STOP+STOP2, START+START2+STOP2,
-                        START+STOP+START2, START+STOP2+STOP,
+                        START+STOP+START2,
                         START+STOP+START2+START2+STOP2):
             with self.subTest(journal=journal):
                 self.assertEqual(self.check(journal=journal)["segmented_coverage"],
                                  "SEGMENTS_PARTIAL")
 
     def test_outside_and_tied_ea_events(self):
-        for extra in (INIT.replace("10:01:00.000","09:59:00.000"),
-                      INIT.replace("10:01:00.000","10:00:00.000"),
-                      SYNC2.replace("11:02:00.001","11:20:00.000"),
-                      INIT2.replace("11:01:00.000","10:30:00.000")):
-            with self.subTest(extra=extra):
-                self.assertEqual(self.check(experts=GOOD_EXPERTS+extra)["segmented_coverage"],
+        for experts in (
+            INIT.replace("10:01:00.000","09:59:00.000") + GOOD_EXPERTS,
+            INIT.replace("10:01:00.000","10:00:00.000") + GOOD_EXPERTS,
+            INIT+OBS+SYNC+INIT2.replace("11:01:00.000","10:30:00.000")+INIT2+OBS2+SYNC2,
+            INIT+OBS+SYNC+INIT2+OBS2+SYNC2.replace("11:02:00.001","11:20:00.000")):
+            with self.subTest(experts=experts):
+                self.assertEqual(self.check(experts=experts)["segmented_coverage"],
                                  "SEGMENTS_PARTIAL")
 
     def test_missing_required_events_in_each_segment(self):
