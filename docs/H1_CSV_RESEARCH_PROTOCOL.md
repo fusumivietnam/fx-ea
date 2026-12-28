@@ -15,3 +15,18 @@ The existing baseline `simulate` is a **price-unit research proxy**, not account
 
 ## Test-first acceptance
 Synthetic CSV tests for standard/UTF-8 BOM, timezone offsets/non-UTC formats, invalid/duplicate/regressing/intrahour timestamps, same-hour last bar open (forming), missing data, nonfinite/invalid OHLC, invalid manifest, oversize and max rows, gap count, and exact reference arithmetic. Result must always mark `data_provenance=DECLARED_UNVERIFIED`, `snapshot_completeness=UNVERIFIED`, `order_authorized=False` and `release_gate=INCONCLUSIVE`. No public real CSV.
+
+## Windows private research workflow (no trades)
+Use Python installed on the Windows host. The optional official MetaTrader5 Python bridge must be installed in that Python environment and connected to an authorized **read-only data** session; script imports `MetaTrader5` only for `initialize`, `copy_rates_range` and `shutdown`, never `order_send`. Check terminal's history availability and Max. bars in chart first. Keep any export and CLI outputs **outside** the Public Git checkout.
+
+Example commands for an intentionally historical interval (UTC); replace symbol, broker declaration and costs based on verified data:
+
+```bat
+mkdir "C:\FX-EA\FX-EA-Private-Receipts\h1-research"
+"C:\Python314\python.exe" "C:\FX-EA\evidence-agent\research\python\mt5_h1_export.py" --symbol EURUSD --from-utc 2025-01-01T00:00:00Z --to-utc 2025-07-01T00:00:00Z --asof-utc 2025-07-02T00:00:00Z --output "C:\FX-EA\FX-EA-Private-Receipts\h1-research\EURUSD_H1_private.csv"
+"C:\Python314\python.exe" "C:\FX-EA\evidence-agent\research\python\run_h1_research.py" --csv "C:\FX-EA\FX-EA-Private-Receipts\h1-research\EURUSD_H1_private.csv" --asof-utc 2025-07-02T00:00:00Z --broker "DECLARED_BROKER" --symbol EURUSD --capture-method "MT5_Python_copy_rates_range" --roundtrip-cost-price "REPLACE_WITH_VERIFIED_PRICE_UNIT_COST"
+```
+
+The example cost placeholder is deliberately invalid until replaced. **Do not assume price-unit cost equals spread points, pip value, a commission percentage or account currency.** Some installations lack the official Python bridge; a private UTF-8 CSV with the exact schema can instead be exported using a separately reviewed local method. No automated download or import of third-party licensed data and no upload to GitHub. The CSV exporter refuses to overwrite existing files and refuses outputs under the Public repository. The research CLI prints only aggregated price-unit observations to console, not source metadata or private file content.
+
+**Outstanding before interpreting results:** verify broker/server and timezone, file fingerprint privately, data availability and missing-hour count, close-bar capture cutoff, cost assumptions, bid/ask side and ticks, date partitions, account currency conversion, capital/risk model, OOS/walk-forward and MT5 Strategy Tester parity. The absence of order submission is intentional, not a data defect. The script's `asof_utc` is a declared snapshot cutoff and **not** cryptographic proof of capture time.
