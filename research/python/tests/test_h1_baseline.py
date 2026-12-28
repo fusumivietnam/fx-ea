@@ -14,7 +14,7 @@ def bar(hour, o, c, high=None, low=None):
 
 class H1BaselineTests(unittest.TestCase):
     def test_signal_uses_only_previous_two_closed_closes(self):
-        bars = (bar(0, 10, 10),bar(1, 10, 12),bar(2, 13, 13),
+        bars = (bar(0, 10, 10),bar(1, 10, 12),bar(2, 13, 11),
                 bar(3, 12, 11),bar(4, 15, 15))
         result = simulate(bars, D("0.25"))
         self.assertEqual([t.direction for t in result.trades],[1,-1])
