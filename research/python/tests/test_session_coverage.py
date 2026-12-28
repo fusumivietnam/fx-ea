@@ -20,6 +20,7 @@ class SessionCoverageTests(unittest.TestCase):
     def test_candidate_never_proves_completeness(self):
         result=self.outcome()
         self.assertEqual(result,{"session_coverage":"COVERAGE_CANDIDATE",
+                                 "session_coverage_reason":"MARKERS_ALIGNED",
                                  "snapshot_completeness":"UNVERIFIED"})
 
     def test_missing_both_terminal_boundaries_unverified(self):
@@ -70,3 +71,34 @@ class SessionCoverageTests(unittest.TestCase):
     def test_unknown_terminal_messages_not_promoted(self):
         journal=line("10:00:00.000","Terminal","terminal started unofficially")+STOP
         self.assertEqual(self.outcome(j=journal)["session_coverage"],"COVERAGE_INCOMPLETE")
+
+    def test_reason_for_each_marker_failure(self):
+        cases = (
+            ({}, "MARKERS_ALIGNED"),
+            ({"j": line("10:00:00.000","Network","other")}, "NO_BOUNDARIES"),
+            ({"j": STOP}, "MISSING_START"),
+            ({"j": START}, "MISSING_END"),
+            ({"j": START + START + STOP}, "MULTIPLE_SESSIONS"),
+            ({"j": START + STOP + STOP}, "MULTIPLE_SESSIONS"),
+            ({"j": line("10:20:00.000","Terminal","MetaTrader 5 build 6380 started for Windows")
+                  + line("10:20:00.000","Terminal","stopped with 0")}, "BOUNDARY_ORDER_INVALID"),
+            ({"e": INIT + OBS}, "MISSING_EA_EVENTS"),
+            ({"e": INIT.replace("10:01:00.000","10:00:00.000") + OBS + SYNC},
+             "EVENT_OUTSIDE_SESSION"),
+            ({"structure": "STRUCTURAL_UNAVAILABLE"}, "INPUT_UNVERIFIED"),
+            ({"clock": "UNAVAILABLE"}, "INPUT_UNVERIFIED"),
+            ({"j": STOP + START}, "INPUT_UNVERIFIED"),
+        )
+        for kwargs, expected in cases:
+            with self.subTest(reason=expected, inputs=kwargs):
+                result=self.outcome(**kwargs)
+                self.assertEqual(result["session_coverage_reason"],expected)
+                self.assertEqual(result["snapshot_completeness"],"UNVERIFIED")
+
+    def test_reason_precedence_and_privacy(self):
+        result=self.outcome(j=STOP, e=INIT)
+        self.assertEqual(result["session_coverage_reason"],"MISSING_START")
+        self.assertEqual(set(result),
+                         {"session_coverage", "session_coverage_reason", "snapshot_completeness"})
+        self.assertNotIn("EURUSD",str(result))
+        self.assertNotIn("10:00",str(result))
