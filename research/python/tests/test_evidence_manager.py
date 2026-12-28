@@ -258,6 +258,7 @@ class EvidenceManagerTests(unittest.TestCase):
         self.assertIn("SESSION_COVERAGE: COVERAGE_CANDIDATE",output.getvalue())
         self.assertIn("SESSION_REASON: MARKERS_ALIGNED",output.getvalue())
         self.assertIn("SEGMENTED_COVERAGE: SEGMENTS_ALIGNED",output.getvalue())
+        self.assertIn("SEGMENTED_REASON: MARKERS_ALIGNED",output.getvalue())
         self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",output.getvalue())
         self.assertNotIn(str(self.private),output.getvalue())
 
@@ -273,4 +274,5 @@ class EvidenceManagerTests(unittest.TestCase):
         self.assertIn("SESSION_COVERAGE: COVERAGE_UNVERIFIED",output.getvalue())
         self.assertIn("SESSION_REASON: INPUT_UNVERIFIED",output.getvalue())
         self.assertIn("SEGMENTED_COVERAGE: SEGMENTS_UNVERIFIED",output.getvalue())
+        self.assertIn("SEGMENTED_REASON: INPUT_UNVERIFIED",output.getvalue())
         self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",output.getvalue())
