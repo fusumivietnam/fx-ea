@@ -257,6 +257,7 @@ class EvidenceManagerTests(unittest.TestCase):
             em.action("9",self.paths,input_fn=lambda _:next(prompts))
         self.assertIn("SESSION_COVERAGE: COVERAGE_CANDIDATE",output.getvalue())
         self.assertIn("SESSION_REASON: MARKERS_ALIGNED",output.getvalue())
+        self.assertIn("SEGMENTED_COVERAGE: SEGMENTS_ALIGNED",output.getvalue())
         self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",output.getvalue())
         self.assertNotIn(str(self.private),output.getvalue())
 
@@ -271,4 +272,5 @@ class EvidenceManagerTests(unittest.TestCase):
             em.action("9",self.paths,input_fn=lambda _:next(prompts))
         self.assertIn("SESSION_COVERAGE: COVERAGE_UNVERIFIED",output.getvalue())
         self.assertIn("SESSION_REASON: INPUT_UNVERIFIED",output.getvalue())
+        self.assertIn("SEGMENTED_COVERAGE: SEGMENTS_UNVERIFIED",output.getvalue())
         self.assertIn("SNAPSHOT_COMPLETENESS: UNVERIFIED",output.getvalue())
