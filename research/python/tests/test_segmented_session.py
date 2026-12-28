@@ -19,7 +19,7 @@ class SegmentedSessionTests(unittest.TestCase):
 
     def test_two_intervals_all_markers_aligned_but_not_complete(self):
         self.assertEqual(self.check(),
-            {"segmented_coverage":"SEGMENTS_ALIGNED","snapshot_completeness":"UNVERIFIED"})
+            {"segmented_coverage":"SEGMENTS_ALIGNED","segmented_reason":"MARKERS_ALIGNED","snapshot_completeness":"UNVERIFIED"})
 
     def test_only_one_interval_has_ea_markers(self):
         result=self.check(experts=INIT2+OBS2+SYNC2)
@@ -68,6 +68,53 @@ class SegmentedSessionTests(unittest.TestCase):
 
     def test_no_raw_operational_metadata_in_result(self):
         result=self.check()
-        self.assertEqual(set(result),{"segmented_coverage","snapshot_completeness"})
+        self.assertEqual(set(result),{"segmented_coverage","segmented_reason","snapshot_completeness"})
         self.assertNotIn("EURUSD",str(result))
         self.assertNotIn("10:",str(result))
+
+    def test_fixed_reasons_and_precedence(self):
+        cases = (
+            ({}, "SEGMENTS_ALIGNED", "MARKERS_ALIGNED"),
+            ({"journal": line("10:00:00.000","Network","other")},
+             "SEGMENTS_UNVERIFIED", "NO_BOUNDARIES"),
+            ({"journal": START+START2+STOP2},
+             "SEGMENTS_PARTIAL", "OVERLAPPING_START"),
+            ({"journal": STOP+START2+STOP2},
+             "SEGMENTS_PARTIAL", "ORPHAN_BOUNDARY"),
+            ({"journal": START+STOP+START2},
+             "SEGMENTS_PARTIAL", "ORPHAN_BOUNDARY"),
+            ({"journal": START+STOP+START2+START2+STOP2},
+             "SEGMENTS_PARTIAL", "OVERLAPPING_START"),
+            ({"experts": GOOD_EXPERTS.replace("10:01:00.000","09:59:00.000")},
+             "SEGMENTS_PARTIAL", "EVENT_OUTSIDE_SEGMENTS"),
+            ({"experts": INIT+OBS+SYNC+INIT2+OBS2},
+             "SEGMENTS_PARTIAL", "MISSING_SEGMENT_EVENTS"),
+            ({"structure": "STRUCTURAL_UNAVAILABLE"},
+             "SEGMENTS_UNVERIFIED", "INPUT_UNVERIFIED"),
+            ({"clock": "UNAVAILABLE"},
+             "SEGMENTS_UNVERIFIED", "INPUT_UNVERIFIED"),
+            ({"journal": STOP2+START},
+             "SEGMENTS_UNVERIFIED", "INPUT_UNVERIFIED"),
+        )
+        for kwargs, expected_coverage, expected_reason in cases:
+            with self.subTest(reason=expected_reason,kwargs=kwargs):
+                result=self.check(**kwargs)
+                self.assertEqual(result["segmented_coverage"],expected_coverage)
+                self.assertEqual(result["segmented_reason"],expected_reason)
+                self.assertEqual(result["snapshot_completeness"],"UNVERIFIED")
+
+    def test_boundary_reason_precedes_unassigned_event(self):
+        experts=INIT.replace("10:01:00.000","09:59:00.000")+GOOD_EXPERTS
+        result=self.check(experts=experts,journal=START+START2+STOP2)
+        self.assertEqual(result["segmented_reason"],"OVERLAPPING_START")
+        self.assertEqual(result["segmented_coverage"],"SEGMENTS_PARTIAL")
+
+    def test_unassigned_event_precedes_missing_events(self):
+        experts=INIT.replace("10:01:00.000","09:59:00.000")+INIT2
+        result=self.check(experts=experts)
+        self.assertEqual(result["segmented_reason"],"EVENT_OUTSIDE_SEGMENTS")
+
+    def test_equal_boundary_time_unassigned(self):
+        experts=GOOD_EXPERTS.replace("10:01:00.000","10:00:00.000")
+        self.assertEqual(self.check(experts=experts)["segmented_reason"],
+                         "EVENT_OUTSIDE_SEGMENTS")
