@@ -1,6 +1,7 @@
 """Conservative observed MT5 session-marker coverage for private paired logs.
 
-Never promote marker co-occurrence into exhaustive log, process, artifact or order proof.
+Reason is a fixed diagnostic of recognized entries only, not an exhaustive
+session, loaded EX5, broker account, log-flush or no-trade proof.
 """
 from journal_evidence import terminal_type
 from mt5_evidence import _clock_ms, SOURCE, INIT, OBS, SYNC
@@ -19,7 +20,7 @@ def _rows(text):
 
 def assess_session(experts: str, journal: str, *, snapshot_structure: str,
                    clock_pair_status: str) -> dict:
-    outcome = "COVERAGE_UNVERIFIED"
+    outcome, reason = "COVERAGE_UNVERIFIED", "INPUT_UNVERIFIED"
     if (snapshot_structure == "STRUCTURAL_CANDIDATE"
             and clock_pair_status == "CANDIDATE"):
         try:
@@ -29,23 +30,34 @@ def assess_session(experts: str, journal: str, *, snapshot_structure: str,
                       and terminal_type(msg) == "terminal_start"]
             ends = [t for t, src, msg in jrows if src == "Terminal"
                     and terminal_type(msg) in ("terminal_stop", "terminal_shutdown")]
-            # No boundaries => cannot say even partial scope is covered.
-            if starts or ends:
+            if not starts and not ends:
+                reason = "NO_BOUNDARIES"
+            elif not starts:
+                outcome, reason = "COVERAGE_INCOMPLETE", "MISSING_START"
+            elif not ends:
+                outcome, reason = "COVERAGE_INCOMPLETE", "MISSING_END"
+            elif len(starts) != 1 or len(ends) != 1:
+                outcome, reason = "COVERAGE_INCOMPLETE", "MULTIPLE_SESSIONS"
+            elif starts[0] >= ends[0]:
+                outcome, reason = "COVERAGE_INCOMPLETE", "BOUNDARY_ORDER_INVALID"
+            else:
                 outcome = "COVERAGE_INCOMPLETE"
-                if len(starts) == len(ends) == 1 and starts[0] < ends[0]:
-                    start, end = starts[0], ends[0]
-                    observed = []
-                    for clock, src, msg in erows:
-                        if SOURCE.fullmatch(src):
-                            kind = ("init" if msg == INIT else
-                                    "obs" if OBS.fullmatch(msg) else
-                                    "sync" if SYNC.fullmatch(msg) else None)
-                            if kind is not None:
-                                observed.append((clock, kind))
-                    kinds = {kind for _, kind in observed}
-                    if ({"init", "obs", "sync"} <= kinds
-                            and all(start < clock < end for clock, _ in observed)):
-                        outcome = "COVERAGE_CANDIDATE"
+                observed = []
+                for clock, src, msg in erows:
+                    if SOURCE.fullmatch(src):
+                        kind = ("init" if msg == INIT else
+                                "obs" if OBS.fullmatch(msg) else
+                                "sync" if SYNC.fullmatch(msg) else None)
+                        if kind is not None:
+                            observed.append((clock, kind))
+                kinds = {kind for _, kind in observed}
+                if not {"init", "obs", "sync"} <= kinds:
+                    reason = "MISSING_EA_EVENTS"
+                elif not all(starts[0] < clock < ends[0] for clock, _ in observed):
+                    reason = "EVENT_OUTSIDE_SESSION"
+                else:
+                    outcome, reason = "COVERAGE_CANDIDATE", "MARKERS_ALIGNED"
         except (ValueError, TypeError):
-            outcome = "COVERAGE_UNVERIFIED"
-    return {"session_coverage": outcome, "snapshot_completeness": "UNVERIFIED"}
+            outcome, reason = "COVERAGE_UNVERIFIED", "INPUT_UNVERIFIED"
+    return {"session_coverage": outcome, "session_coverage_reason": reason,
+            "snapshot_completeness": "UNVERIFIED"}
