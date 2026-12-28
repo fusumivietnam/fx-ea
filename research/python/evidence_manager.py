@@ -178,7 +178,8 @@ def review_log_pair(input_fn=input):
     structure = assess_pair(eraw, jraw)
     from session_coverage import assess_session
     from mt5_evidence import decode_snapshot
-    coverage = {"session_coverage": "COVERAGE_UNVERIFIED"}
+    coverage = {"session_coverage": "COVERAGE_UNVERIFIED",
+                "session_coverage_reason": "INPUT_UNVERIFIED"}
     if structure["snapshot_structure"] == "STRUCTURAL_CANDIDATE":
         try:
             coverage = assess_session(decode_snapshot(eraw), decode_snapshot(jraw),
@@ -190,6 +191,7 @@ def review_log_pair(input_fn=input):
     print("SNAPSHOT_STRUCTURE:", structure["snapshot_structure"])
     print("SNAPSHOT_COMPLETENESS: UNVERIFIED")
     print("SESSION_COVERAGE:", coverage["session_coverage"])
+    print("SESSION_REASON:", coverage["session_coverage_reason"])
     print("CLOCK_PAIR:", data["clock_pair_status"])
     print("ARTIFACT LINKAGE UNVERIFIED; RELEASE INCONCLUSIVE.")
     print("NO-TRADE PROOF: NOT ESTABLISHED BY LOG PAIR.")
