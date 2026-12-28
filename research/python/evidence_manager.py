@@ -193,7 +193,8 @@ def review_log_pair(input_fn=input):
     print("SESSION_COVERAGE:", coverage["session_coverage"])
     print("SESSION_REASON:", coverage["session_coverage_reason"])
     from segmented_session import assess_segments
-    segments = {"segmented_coverage": "SEGMENTS_UNVERIFIED"}
+    segments = {"segmented_coverage": "SEGMENTS_UNVERIFIED",
+                "segmented_reason": "INPUT_UNVERIFIED"}
     if structure["snapshot_structure"] == "STRUCTURAL_CANDIDATE":
         try:
             segments = assess_segments(decode_snapshot(eraw), decode_snapshot(jraw),
@@ -202,6 +203,7 @@ def review_log_pair(input_fn=input):
         except (ValueError, UnicodeError, TypeError):
             pass
     print("SEGMENTED_COVERAGE:", segments["segmented_coverage"])
+    print("SEGMENTED_REASON:", segments["segmented_reason"])
     print("CLOCK_PAIR:", data["clock_pair_status"])
     print("ARTIFACT LINKAGE UNVERIFIED; RELEASE INCONCLUSIVE.")
     print("NO-TRADE PROOF: NOT ESTABLISHED BY LOG PAIR.")
